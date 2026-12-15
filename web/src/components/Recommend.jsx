@@ -14,7 +14,7 @@ export default function Recommend({ cat, family, metricList, priorities, setPrio
     recommended: (x, y) => y.score - x.score,
     priceLow: (x, y) => x.c.price - y.c.price,
     priceHigh: (x, y) => y.c.price - x.c.price,
-    dna: (x, y) => y.c.dna - x.c.dna,
+    dna: (x, y) => (y.c.dna ?? -1) - (x.c.dna ?? -1),
     ...Object.fromEntries(metricList.map((m) => [m.id, (x, y) => y.c.scores[m.id][0] - x.c.scores[m.id][0]])),
   }
   const sorted = [...rows].sort(sorters[sortBy] ?? sorters.recommended)
@@ -41,7 +41,7 @@ export default function Recommend({ cat, family, metricList, priorities, setPrio
       <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <div>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <span className="text-sm text-muted">{family.length} mechanical twins</span>
+            <span className="text-sm text-muted">{family.length} {cat === 'kitchenTools' ? 'look-alikes, twin status unverified' : 'mechanical twins'}</span>
             <label className="flex items-center gap-2 text-sm">
               <span className="text-muted">Sort by</span>
               <select
@@ -95,7 +95,7 @@ export default function Recommend({ cat, family, metricList, priorities, setPrio
                   </div>
                   <div className="col-span-2 flex items-baseline justify-between border-t border-line pt-3 sm:col-span-1 sm:block sm:border-0 sm:pt-0 sm:text-right">
                     <div className={`font-mono text-3xl font-semibold ${top ? 'text-same' : ''}`}>{score.toFixed(1)}</div>
-                    <div className="font-mono text-xs text-muted">score · {c.dna}% DNA</div>
+                    <div className="font-mono text-xs text-muted">score · {c.dna == null ? 'DNA unverified' : `${c.dna}% DNA`}</div>
                   </div>
                 </li>
               )

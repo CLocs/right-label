@@ -22,6 +22,14 @@ const LAYERS = {
     { part: 'Housing / Chassis', shape: 'box', w: 160, d: 150, h: 40 },
     { part: 'Finish / Branding', shape: 'wrap', w: 176, d: 166, h: 6 },
   ],
+  kitchenTools: [
+    { part: 'Pusher / Chute', shape: 'cyl', r: 30, h: 36 },
+    { part: 'Thickness control', shape: 'cyl', r: 14, h: 10, x: 80 },
+    { part: 'Blade assembly', shape: 'box', w: 120, d: 70, h: 6 },
+    { part: 'Cut styles', shape: 'box', w: 110, d: 60, h: 10 },
+    { part: 'Frame / Folding', shape: 'box', w: 150, d: 90, h: 30 },
+    { part: 'Catch container', shape: 'box', w: 140, d: 84, h: 24 },
+  ],
 }
 
 const C = Math.cos(Math.PI / 6)
@@ -126,10 +134,13 @@ function Layer({ L, z, tone }) {
   }
 }
 
-const toneOf = (status, dim) =>
-  dim
-    ? { top: 'var(--line)', side: 'var(--muted)' }
-    : { top: `var(--${status === 'identical' ? 'same' : status}-bg)`, side: `var(--${status === 'identical' ? 'same' : status})` }
+const TONES = {
+  identical: { top: 'var(--same-bg)', side: 'var(--same)' },
+  tuned: { top: 'var(--tuned-bg)', side: 'var(--tuned)' },
+  unique: { top: 'var(--unique-bg)', side: 'var(--unique)' },
+  unverified: { top: 'var(--line)', side: 'var(--muted)' },
+}
+const toneOf = (status) => TONES[status]
 
 export default function ExplodedView({ kind, components, onSelect, className = '' }) {
   const [exploded, setExploded] = useState(true)
@@ -159,13 +170,25 @@ export default function ExplodedView({ kind, components, onSelect, className = '
   const xMin = Math.min(...full.map(({ L }) => iso(-half(L)[0], half(L)[1], 0)[0])) - 8
   const labelX = Math.max(...full.map(({ L, z }) => right(L, z)[0])) + 28
   const xMax = labelX + 150
-  const shared = components.filter((c) => c.status !== 'unique' && layers.some((L) => L.part === c.name)).length
+
+  // Labels sit at their part's height, nudged apart so none overlap.
+  const labels = []
+  for (const { L, z } of [...placed].reverse()) {
+    const anchor = iso((L.x ?? 0) + (L.w ?? L.r * 1.7) / 2, -(L.d ?? L.r * 1.7) / 2, z + (L.h ?? 0) / 2)
+    const prev = labels.at(-1)
+    labels.push({ L, anchor, ly: prev ? Math.max(anchor[1], prev.ly + 22) : anchor[1] })
+  }
+  const inView = components.filter((c) => layers.some((L) => L.part === c.name))
+  const shared = inView.filter((c) => c.status === 'identical' || c.status === 'tuned').length
+  const unverified = inView.filter((c) => c.status === 'unverified').length
 
   return (
     <figure className={`rounded-xl border border-line bg-card p-4 sm:p-5 ${className}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <figcaption className="text-sm font-semibold">
-          Exploded view <span className="font-normal text-muted">· {shared} of {layers.length} major parts shared</span>
+          Exploded view <span className="font-normal text-muted">
+            · {unverified ? `${unverified} of ${layers.length} parts look alike, none verified yet` : `${shared} of ${layers.length} major parts shared`}
+          </span>
         </figcaption>
         <button
           onClick={() => setExploded((e) => !e)}
@@ -187,14 +210,12 @@ export default function ExplodedView({ kind, components, onSelect, className = '
           const dim = focus && focus !== L.part
           return (
             <g key={L.part} style={{ transition: 'opacity .2s' }} opacity={dim ? 0.35 : 1}>
-              <Layer L={L} z={lz} tone={toneOf(c.status, false)} />
+              <Layer L={L} z={lz} tone={toneOf(c.status)} />
             </g>
           )
         })}
-        {placed.map(({ L, z: lz }) => {
+        {labels.map(({ L, anchor, ly }) => {
           const c = byName[L.part]
-          const anchor = iso((L.x ?? 0) + (L.w ?? L.r * 1.7) / 2, -(L.d ?? L.r * 1.7) / 2, lz + (L.h ?? 0) / 2)
-          const ly = anchor[1]
           const label = L.part.split(' /')[0]
           return (
             <g
@@ -211,13 +232,13 @@ export default function ExplodedView({ kind, components, onSelect, className = '
               className={onSelect ? 'cursor-pointer outline-none' : ''}
             >
               <polyline
-                points={`${anchor[0] + 4},${ly} ${labelX - 10},${ly}`}
+                points={`${anchor[0] + 4},${anchor[1]} ${labelX - 22},${ly} ${labelX - 10},${ly}`}
                 fill="none"
                 stroke={focus === L.part ? 'var(--ink)' : 'var(--muted)'}
                 strokeWidth=".8"
                 strokeDasharray="2 3"
               />
-              <circle cx={anchor[0] + 4} cy={ly} r="2.5" fill="var(--ink)" />
+              <circle cx={anchor[0] + 4} cy={anchor[1]} r="2.5" fill="var(--ink)" />
               <rect x={labelX - 6} y={ly - 15} width="150" height="30" fill="transparent" />
               <circle cx={labelX + 2} cy={ly} r="4.5" fill={toneOf(c.status).side} />
               <text x={labelX + 12} y={ly + 4.5} fontSize="15" fontWeight={focus === L.part ? 700 : 500} fill="var(--ink)">
@@ -228,7 +249,7 @@ export default function ExplodedView({ kind, components, onSelect, className = '
         })}
       </svg>
       <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-        {Object.entries(STATUS).map(([k, s]) => (
+        {Object.entries(STATUS).filter(([k]) => inView.some((c) => c.status === k)).map(([k, s]) => (
           <li key={k} className="flex items-center gap-1.5">
             <span className={`size-2.5 rounded-sm ${s.dot}`} />
             {s.label}

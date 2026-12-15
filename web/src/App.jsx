@@ -100,7 +100,8 @@ export default function App() {
         {step !== 'lookup' && (
           <div className="flex flex-wrap items-center justify-between gap-3 py-5 text-sm">
             <span className="text-muted">
-              You looked up <span className="font-semibold text-ink">{fullName(picked)}</span> · {family.length - 1} mechanical twins on{' '}
+              You looked up <span className="font-semibold text-ink">{fullName(picked)}</span> · {family.length - 1}{' '}
+              {comparisons[cat].unverified ? 'possible twin (unverified) ·' : 'mechanical twins on'}{' '}
               <span className="font-mono text-ink">{comparisons[cat].platform}</span>
             </span>
             <a href="#lookup" className="font-medium underline underline-offset-4 hover:no-underline">
@@ -127,7 +128,7 @@ export default function App() {
         )}
 
         <p className="mt-10 border-t border-line pt-4 font-mono text-xs text-muted">
-          Sample data for a design mockup. Part numbers, prices, scores and dollar splits are illustrative, not verified.
+          Car and air fryer data is illustrative sample data. Mandoline specs come from each maker's product page, linked on every part; scores are our ranking of those specs.
         </p>
       </main>
     </div>
