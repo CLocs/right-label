@@ -2,7 +2,7 @@
 
 **See what's shared. Pay for what's different.**
 
-Right Label shows how much two products really have in common under the badge, and what the price gap actually buys. This file collects where the project is headed. The detailed infrastructure and data plan is in the [live prototype plan](https://claude.ai/artifact/DxZGkpCC4KPHECxhw1jJp1).
+Right Label shows how much two products really have in common under the badge, and what the price gap actually buys. This file collects where the project is headed. The detailed infrastructure and data plan is in [docs/live-prototype-plan.md](docs/live-prototype-plan.md) (editable copy: [live prototype plan](https://claude.ai/artifact/DxZGkpCC4KPHECxhw1jJp1)).
 
 ## Done
 
@@ -20,13 +20,13 @@ The mockup's data is hand-written placeholder data. The live prototype needs a r
 
 GitHub Pages only serves static files. It can't keep API keys, call Claude or look up product links, so the live site needs a backend.
 
-- **Recommended: Vercel (front end) + Supabase (Postgres, auth, storage, Edge Functions).** This costs $0 while the prototype is private and about $45/month once real users arrive (Vercel Pro $20/seat + Supabase Pro $25).
-- Keep `web/` as the Vite app. Add `supabase/` with SQL migrations and Edge Functions in the same repo.
-- Every PR gets a Vercel preview URL, and migrations run against a staging project.
+- **Recommended: Cloudflare, the same setup as Textline Nextline.** Pages serves `web/`, a Worker API in `api/` uses a D1 database with numbered migrations, R2 holds source snapshots and owner photos, a cron re-checks sources, and Queues run link extraction in the background. This costs $0 to start and $5/month on Workers Paid.
+- Reuse Textline's auth (magic link through Resend plus Google sign-in) and its deploy workflow: one GitHub Actions job runs tests, deploys the Worker and migrations, then Pages.
+- Every branch gets a Pages preview URL, and a staging D1 database takes migrations before production.
 - Merging to `main` deploys production. The branch rule (every change goes through a PR that Colin merges) stays the gate.
-- Secrets (the Claude API key, retailer API keys) live only in Vercel or Supabase settings, never in the browser bundle.
-- Retire `pages.yml` once Vercel is live, or keep Pages as a public demo of the mockup.
-- Alternatives that were considered: Cloudflare Workers + D1 (cheapest, but you build auth yourself), GitHub Pages + Supabase (smallest change, but no PR previews), and a container host such as Fly or Render (most control, most upkeep).
+- Secrets (the Claude API key, retailer API keys, the Cloudflare API token) live in Worker secrets and GitHub Actions secrets, never in the browser bundle.
+- Retire `pages.yml` once the Cloudflare site is live, or keep GitHub Pages as a public demo of the mockup.
+- Alternatives that were considered: Vercel + Supabase (least auth code, about $45/month, two vendors), GitHub Pages + Supabase (smallest change, but no previews), and a container host such as Fly or Render (most control, most upkeep).
 
 ### 2. Sources for every spec (Nick's rule)
 
@@ -64,7 +64,7 @@ People who bought a product can add facts about it, with proof.
 
 | Phase | What | Rough size |
 |---|---|---|
-| 1 | Supabase + Vercel, claims and citations schema, confidence dots and source panel | ~2 weeks |
+| 1 | Cloudflare Pages + Worker + D1 (Textline pattern), claims and citations schema, confidence dots and source panel | ~2 weeks |
 | 2 | Real sources for the sample products, entered through a small editor form | ~1 week |
 | 3 | Paste a link (manual review first, Claude extraction from manufacturer pages) | ~2 weeks |
 | 4 | Retailer APIs (Amazon Creators, Best Buy), FCC ID lookup, twin suggestions | ~2 weeks |
