@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+/* Light/dark follow the system unless the host sets data-theme on <html>. */
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#f4f4f1, #121315);
+  --card: light-dark(#ffffff, #1a1c1f);
+  --ink: light-dark(#111111, #f1f1ee);
+  --muted: light-dark(#5d5f63, #a3a6ab);
+  --line: light-dark(#d9d9d4, #2e3135);
+  --same: light-dark(#15803d, #4ade80);
+  --same-bg: light-dark(#e3f4e8, #143221);
+  --tuned: light-dark(#b45309, #fbbf24);
+  --tuned-bg: light-dark(#fcefd9, #3a2a0d);
+  --unique: light-dark(#1d4ed8, #7aa2ff);
+  --unique-bg: light-dark(#e2eafd, #172343);
+  --on-bar: light-dark(#ffffff, #0b0c0d);
+}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Inter Tight', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-same: var(--same);
+  --color-same-bg: var(--same-bg);
+  --color-tuned: var(--tuned);
+  --color-tuned-bg: var(--tuned-bg);
+  --color-unique: var(--unique);
+  --color-unique-bg: var(--unique-bg);
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+* { min-width: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
