@@ -1,184 +1,257 @@
 import { useState } from 'react'
 import { STATUS } from '../data/comparisons.js'
 
-// Stylized isometric exploded view: one layer per physical subsystem, colored by
-// whether the two products share it. Shapes are schematic, not to scale.
-const LAYERS = {
+// Exploded view: each major part drawn as a simple line illustration, stacked
+// top to bottom along a dashed axis and colored by whether the two products share it.
+// Drawings are representative, not to scale. Each one is centered on x = 0 and
+// spans y = 0..h, with its right edge at x = w / 2 for the leader line.
+
+const SW = 2 // stroke width
+
+// ---- Cars ----
+const Screen = () => (
+  <g>
+    <rect x="-70" y="4" width="96" height="54" rx="6" />
+    <rect x="-62" y="12" width="80" height="38" rx="2" fill="none" />
+    <path d="M-22 58 V68 M-36 68 H-8" fill="none" />
+    <circle cx="62" cy="36" r="30" />
+    <circle cx="62" cy="36" r="9" />
+    <path d="M32 36 H53 M71 36 H92 M62 45 V66" fill="none" />
+  </g>
+)
+const Body = () => (
+  <g>
+    <path d="M-110 74 V54 Q-110 46 -100 45 L-62 41 L-34 12 Q-30 8 -22 8 H66 Q74 8 78 14 L96 41 Q110 43 110 54 V74 Z" />
+    <path d="M-28 16 L-50 40 H4 V16 Z M12 16 V40 H86 L74 18 Q72 16 68 16 Z" fill="none" />
+    <path d="M-62 74 A22 22 0 0 1 -18 74 M50 74 A22 22 0 0 1 94 74" fill="var(--card)" />
+  </g>
+)
+const Sensors = () => (
+  <g>
+    <rect x="-60" y="10" width="44" height="26" rx="4" />
+    <path d="M-10 14 Q0 23 -10 32 M-2 8 Q14 23 -2 38 M6 2 Q28 23 6 44" fill="none" />
+    <rect x="34" y="12" width="30" height="22" rx="4" />
+    <circle cx="49" cy="23" r="7" fill="none" />
+  </g>
+)
+const Engine = () => (
+  <g>
+    {[-60, -30, 0, 30].map((x) => (
+      <g key={x}>
+        <rect x={x + 4} y="0" width="20" height="16" rx="3" />
+        <path d={`M${x + 14} 16 V26`} fill="none" />
+      </g>
+    ))}
+    <path d="M-76 26 H66 V72 Q66 78 60 78 H-70 Q-76 78 -76 72 Z" />
+    <path d="M-62 44 H52 M-62 58 H52" fill="none" />
+    <circle cx="86" cy="58" r="16" />
+    <circle cx="86" cy="58" r="5" fill="none" />
+  </g>
+)
+const Battery = () => (
+  <g>
+    <circle cx="-86" cy="26" r="22" />
+    <circle cx="-86" cy="26" r="8" fill="none" />
+    <path d="M-86 2 V-2 M-86 50 V54 M-110 26 H-114 M-62 26 H-58" fill="none" />
+    <rect x="-50" y="6" width="160" height="40" rx="5" />
+    {[-18, 14, 46, 78].map((x) => (
+      <path key={x} d={`M${x} 10 V42`} fill="none" />
+    ))}
+    <path d="M-40 26 h8 M-36 22 v8 M96 26 h8" fill="none" />
+  </g>
+)
+const Suspension = () => (
+  <g>
+    {[-74, 74].map((x) => (
+      <g key={x}>
+        <path d={`M${x} 0 l12 6 l-24 6 l24 6 l-24 6 l24 6 l-12 6 V44`} fill="none" />
+        <circle cx={x} cy="66" r="24" />
+        <circle cx={x} cy="66" r="10" fill="var(--card)" />
+      </g>
+    ))}
+    <path d="M-50 66 H50" fill="none" strokeWidth="5" />
+  </g>
+)
+const Frame = () => (
+  <g>
+    <rect x="-120" y="0" width="240" height="14" rx="3" />
+    <rect x="-120" y="26" width="240" height="14" rx="3" />
+    {[-96, -32, 32, 96].map((x) => (
+      <rect key={x} x={x - 6} y="12" width="12" height="16" />
+    ))}
+  </g>
+)
+
+// ---- Air fryers ----
+const Panel = () => (
+  <g>
+    <rect x="-70" y="0" width="140" height="34" rx="6" />
+    <rect x="-56" y="8" width="44" height="18" rx="2" fill="var(--card)" />
+    <circle cx="18" cy="17" r="7" fill="none" />
+    <circle cx="46" cy="17" r="7" fill="none" />
+  </g>
+)
+const Fan = () => (
+  <g>
+    <rect x="-22" y="0" width="44" height="30" rx="4" />
+    <path d="M0 30 V38" fill="none" />
+    <ellipse cx="0" cy="48" rx="70" ry="12" />
+    {[-50, -25, 0, 25, 50].map((x) => (
+      <path key={x} d={`M0 48 L${x} ${x === 0 ? 60 : 40}`} fill="none" />
+    ))}
+  </g>
+)
+const Coil = () => (
+  <g fill="none">
+    <path d="M-80 18 C-80 4 80 4 80 18 C80 32 -64 32 -64 18 C-64 8 64 8 64 18 C64 28 -48 28 -48 18 C-48 12 48 12 48 18" strokeWidth="4" />
+    <path d="M48 18 H96" strokeWidth="4" />
+  </g>
+)
+const Probe = () => (
+  <g>
+    <circle cx="-40" cy="14" r="10" />
+    <path d="M-30 14 H60" fill="none" strokeWidth="4" />
+    <path d="M60 14 L70 14" fill="none" />
+  </g>
+)
+const Basket = () => (
+  <g>
+    <path d="M-76 4 H76 L66 74 Q64 80 58 80 H-58 Q-64 80 -66 74 Z" />
+    {[-44, -14, 16, 46].map((x) => (
+      <path key={x} d={`M${x} 16 V70`} fill="none" opacity=".6" />
+    ))}
+    <path d="M-70 34 H70 M-68 54 H68" fill="none" opacity=".6" />
+    <path d="M76 22 H110 Q118 22 118 30 V40 Q118 48 110 48 H74" fill="none" strokeWidth="5" />
+  </g>
+)
+const Housing = () => (
+  <g>
+    <path d="M-80 10 Q-80 0 -70 0 H70 Q80 0 80 10 L88 100 Q88 108 80 108 H-80 Q-88 108 -88 100 Z" />
+    <rect x="-64" y="40" width="128" height="56" rx="8" fill="var(--card)" />
+    <path d="M-60 16 H-20 M-60 24 H-20 M20 16 H60 M20 24 H60" fill="none" opacity=".6" />
+  </g>
+)
+const Wrap = () => (
+  <g>
+    <path d="M-92 4 Q0 -6 92 4 L96 20 Q0 10 -96 20 Z" />
+    <rect x="-14" y="6" width="28" height="7" rx="2" fill="currentColor" stroke="none" />
+  </g>
+)
+
+// ---- Mandolines ----
+const Pusher = () => (
+  <g>
+    <rect x="-22" y="0" width="44" height="14" rx="5" />
+    <path d="M0 14 V26" fill="none" strokeWidth="5" />
+    <path d="M-34 26 H34 L28 80 H-28 Z" />
+    <path d="M-22 40 H22 M-20 56 H20" fill="none" opacity=".6" />
+  </g>
+)
+const Dial = () => (
+  <g>
+    <circle cx="0" cy="22" r="20" />
+    <path d="M0 22 L0 8" fill="none" />
+    {Array.from({ length: 8 }, (_, i) => {
+      const a = (Math.PI * (i + 2)) / 6
+      return <path key={i} d={`M${Math.cos(a) * 25} ${22 - Math.sin(a) * 25} L${Math.cos(a) * 30} ${22 - Math.sin(a) * 30}`} fill="none" />
+    })}
+  </g>
+)
+const Blade = () => (
+  <g>
+    <path d="M-90 26 L-70 4 H90 L70 26 Z" />
+    <path d="M-72 22 L-58 8 H84" fill="none" opacity=".6" />
+  </g>
+)
+const Comb = () => (
+  <g>
+    <rect x="-80" y="0" width="160" height="12" rx="3" />
+    {Array.from({ length: 13 }, (_, i) => -72 + i * 12).map((x) => (
+      <path key={x} d={`M${x} 12 V30`} fill="none" />
+    ))}
+  </g>
+)
+const UprightFrame = () => (
+  <g>
+    <path d="M-60 90 L-30 6 Q-28 0 -22 0 H22 Q28 0 30 6 L60 90" fill="none" strokeWidth="5" />
+    <path d="M-48 56 H48" fill="none" strokeWidth="5" />
+    <circle cx="0" cy="56" r="7" />
+    <path d="M-76 90 H-44 M44 90 H76" fill="none" strokeWidth="5" />
+  </g>
+)
+const Tub = () => (
+  <g>
+    <path d="M-80 2 H80 L70 46 Q68 52 62 52 H-62 Q-68 52 -70 46 Z" />
+    <path d="M-80 2 H80" fill="none" strokeWidth="4" />
+  </g>
+)
+
+const PARTS = {
   cars: [
-    { part: 'Controls / UI', shape: 'screen', w: 70, d: 10, h: 44 },
-    { part: 'Interior / Build', shape: 'cabin', w: 210, d: 120, h: 34 },
-    { part: 'Safety sensors', shape: 'box', w: 40, d: 26, h: 18, x: 120 },
-    { part: 'Engine / Hybrid system', shape: 'engine', w: 90, d: 74, h: 40, x: 64 },
-    { part: 'Transmission / Battery', shape: 'box', w: 150, d: 70, h: 16, x: -20 },
-    { part: 'Suspension / Steering', shape: 'wheels', w: 220, d: 128, h: 8 },
-    { part: 'Platform / Chassis', shape: 'frame', w: 240, d: 120, h: 10 },
+    { part: 'Controls / UI', D: Screen, w: 184, h: 70 },
+    { part: 'Interior / Build', D: Body, w: 220, h: 76 },
+    { part: 'Safety sensors', D: Sensors, w: 130, h: 46 },
+    { part: 'Engine / Hybrid system', D: Engine, w: 204, h: 80 },
+    { part: 'Transmission / Battery', D: Battery, w: 224, h: 54 },
+    { part: 'Suspension / Steering', D: Suspension, w: 200, h: 92 },
+    { part: 'Platform / Chassis', D: Frame, w: 240, h: 40 },
   ],
   airFryers: [
-    { part: 'Controls / UI', shape: 'screen', w: 70, d: 10, h: 34 },
-    { part: 'Fan / Motor', shape: 'cyl', r: 42, h: 26 },
-    { part: 'Heating element', shape: 'coil', r: 52, h: 8 },
-    { part: 'Thermostat / Sensor', shape: 'cyl', r: 10, h: 22, x: 60 },
-    { part: 'Basket / Coating', shape: 'basket', w: 120, d: 120, h: 50 },
-    { part: 'Housing / Chassis', shape: 'box', w: 160, d: 150, h: 40 },
-    { part: 'Finish / Branding', shape: 'wrap', w: 176, d: 166, h: 6 },
+    { part: 'Controls / UI', D: Panel, w: 140, h: 34 },
+    { part: 'Fan / Motor', D: Fan, w: 140, h: 62 },
+    { part: 'Heating element', D: Coil, w: 192, h: 30 },
+    { part: 'Thermostat / Sensor', D: Probe, w: 140, h: 28 },
+    { part: 'Basket / Coating', D: Basket, w: 236, h: 82 },
+    { part: 'Housing / Chassis', D: Housing, w: 176, h: 108 },
+    { part: 'Finish / Branding', D: Wrap, w: 192, h: 22 },
   ],
   kitchenTools: [
-    { part: 'Pusher / Chute', shape: 'cyl', r: 30, h: 36 },
-    { part: 'Thickness control', shape: 'cyl', r: 14, h: 10, x: 80 },
-    { part: 'Blade assembly', shape: 'box', w: 120, d: 70, h: 6 },
-    { part: 'Cut styles', shape: 'box', w: 110, d: 60, h: 10 },
-    { part: 'Frame / Folding', shape: 'box', w: 150, d: 90, h: 30 },
-    { part: 'Catch container', shape: 'box', w: 140, d: 84, h: 24 },
+    { part: 'Pusher / Chute', D: Pusher, w: 68, h: 80 },
+    { part: 'Thickness control', D: Dial, w: 60, h: 46 },
+    { part: 'Blade assembly', D: Blade, w: 180, h: 28 },
+    { part: 'Cut styles', D: Comb, w: 160, h: 30 },
+    { part: 'Frame / Folding', D: UprightFrame, w: 152, h: 92 },
+    { part: 'Catch container', D: Tub, w: 160, h: 52 },
   ],
-}
-
-const C = Math.cos(Math.PI / 6)
-const S = 0.5
-const iso = (x, y, z) => [(x - y) * C, (x + y) * S - z]
-const pts = (list) => list.map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' ')
-
-function Box({ x = 0, y = 0, z, w, d, h, tone, cut }) {
-  const [x0, x1, y0, y1] = [x - w / 2, x + w / 2, y - d / 2, y + d / 2]
-  const top = [iso(x0, y0, z + h), iso(x1, y0, z + h), iso(x1, y1, z + h), iso(x0, y1, z + h)]
-  const left = [iso(x0, y1, z + h), iso(x1, y1, z + h), iso(x1, y1, z), iso(x0, y1, z)]
-  const right = [iso(x1, y0, z + h), iso(x1, y1, z + h), iso(x1, y1, z), iso(x1, y0, z)]
-  return (
-    <g>
-      <polygon points={pts(left)} fill={tone.side} fillOpacity=".85" />
-      <polygon points={pts(right)} fill={tone.side} fillOpacity=".6" />
-      <polygon points={pts(top)} fill={cut ? 'none' : tone.top} />
-      {cut && <polygon points={pts(top)} fill={tone.top} fillOpacity=".35" />}
-    </g>
-  )
-}
-
-function Cyl({ x = 0, y = 0, z, r, h, tone, ring }) {
-  const [cx, cyTop] = iso(x, y, z + h)
-  const [, cyBot] = iso(x, y, z)
-  const rx = r * C * Math.SQRT2
-  const ry = r * S * Math.SQRT2
-  if (ring)
-    return (
-      <g fill="none" stroke={tone.side} strokeWidth="5">
-        <ellipse cx={cx} cy={cyTop} rx={rx} ry={ry} />
-        <ellipse cx={cx} cy={cyTop} rx={rx * 0.62} ry={ry * 0.62} />
-        <ellipse cx={cx} cy={cyTop} rx={rx * 0.28} ry={ry * 0.28} />
-      </g>
-    )
-  return (
-    <g>
-      <path d={`M${cx - rx},${cyTop} V${cyBot} A${rx},${ry} 0 0 0 ${cx + rx},${cyBot} V${cyTop} Z`} fill={tone.side} fillOpacity=".8" />
-      <ellipse cx={cx} cy={cyTop} rx={rx} ry={ry} fill={tone.top} />
-    </g>
-  )
-}
-
-function Layer({ L, z, tone }) {
-  const x = L.x ?? 0
-  switch (L.shape) {
-    case 'cyl':
-      return <Cyl x={x} z={z} r={L.r} h={L.h} tone={tone} />
-    case 'coil':
-      return <Cyl x={x} z={z} r={L.r} h={L.h} tone={tone} ring />
-    case 'wheels':
-      // Two axles with a wheel at each end, painted back to front.
-      return (
-        <g>
-          {[-1, 1].map((sx) => (
-            <g key={sx}>
-              <Cyl x={sx * L.w * 0.36} y={-L.d * 0.5} z={z - 10} r={16} h={18} tone={tone} />
-              <Box z={z} x={sx * L.w * 0.36} w={L.w * 0.06} d={L.d} h={L.h} tone={tone} />
-              <Cyl x={sx * L.w * 0.36} y={L.d * 0.5} z={z - 10} r={16} h={18} tone={tone} />
-            </g>
-          ))}
-        </g>
-      )
-    case 'frame':
-      // Ladder frame: back rail, cross members, front rail.
-      return (
-        <g>
-          <Box z={z} w={L.w} d={L.d * 0.14} h={L.h} y={-L.d * 0.36} tone={tone} />
-          {[-0.4, 0, 0.4].map((f) => (
-            <Box key={f} z={z} x={f * L.w} w={L.w * 0.07} d={L.d * 0.58} h={L.h} tone={tone} />
-          ))}
-          <Box z={z} w={L.w} d={L.d * 0.14} h={L.h} y={L.d * 0.36} tone={tone} />
-        </g>
-      )
-    case 'engine':
-      return (
-        <g>
-          <Box x={x} z={z} w={L.w} d={L.d} h={L.h} tone={tone} />
-          {[-1, -0.33, 0.33, 1].map((f) => (
-            <Cyl key={f} x={x + f * L.w * 0.32} z={z + L.h} r={8} h={8} tone={tone} />
-          ))}
-        </g>
-      )
-    case 'cabin':
-      return (
-        <g>
-          <Box z={z} w={L.w} d={L.d} h={L.h} tone={tone} cut />
-          <Box z={z + L.h} x={-L.w * 0.08} w={L.w * 0.56} d={L.d * 0.86} h={L.h * 0.9} tone={tone} cut />
-        </g>
-      )
-    case 'basket':
-      return (
-        <g>
-          <Box z={z} w={L.w} d={L.d} h={L.h} tone={tone} cut />
-          <Box z={z + L.h * 0.4} x={L.w / 2 + 18} w={36} d={18} h={12} tone={tone} />
-        </g>
-      )
-    case 'wrap':
-      return <Box z={z} w={L.w} d={L.d} h={L.h} tone={tone} cut />
-    default:
-      return <Box x={x} z={z} w={L.w} d={L.d} h={L.h} tone={tone} />
-  }
 }
 
 const TONES = {
-  identical: { top: 'var(--same-bg)', side: 'var(--same)' },
-  tuned: { top: 'var(--tuned-bg)', side: 'var(--tuned)' },
-  unique: { top: 'var(--unique-bg)', side: 'var(--unique)' },
-  unverified: { top: 'var(--line)', side: 'var(--muted)' },
+  identical: { fill: 'var(--same-bg)', stroke: 'var(--same)' },
+  tuned: { fill: 'var(--tuned-bg)', stroke: 'var(--tuned)' },
+  unique: { fill: 'var(--unique-bg)', stroke: 'var(--unique)' },
+  unverified: { fill: 'var(--card)', stroke: 'var(--muted)' },
 }
-const toneOf = (status) => TONES[status]
 
 export default function ExplodedView({ kind, components, onSelect, className = '' }) {
   const [exploded, setExploded] = useState(true)
   const [focus, setFocus] = useState(null)
   const byName = Object.fromEntries(components.map((c) => [c.name, c]))
-  const layers = LAYERS[kind].filter((L) => byName[L.part])
+  const parts = (PARTS[kind] ?? []).filter((p) => byName[p.part])
 
-  // Stack bottom-up; the top of the list is the top of the stack.
+  // Stack top to bottom. The frame is sized to the exploded stack so collapsing doesn't rescale it.
   const stack = (gap) => {
     const out = []
-    for (const L of [...layers].reverse()) {
+    for (const p of parts) {
       const prev = out.at(-1)
-      const z = prev ? prev.z + prev.height + gap : 0
-      out.push({ L, z, height: L.shape === 'cabin' ? L.h * 1.9 : L.h })
+      out.push({ ...p, y: prev ? prev.y + prev.h + gap : 0 })
     }
     return out
   }
-  const placed = stack(exploded ? 30 : 2)
-  const topZ = placed.at(-1).z + placed.at(-1).height
+  const placed = stack(exploded ? 26 : 2)
+  const full = stack(26)
+  const height = full.at(-1).y + full.at(-1).h
+  const half = Math.max(...parts.map((p) => p.w)) / 2
+  const labelX = half + 40
 
-  // Fit the view to the exploded stack, so collapsing doesn't rescale it.
-  const half = (L) => [(L.w ?? L.r * 2.4) / 2 + Math.abs(L.x ?? 0), (L.d ?? L.r * 2.4) / 2 + 16]
-  const right = (L, z) => iso(half(L)[0], -half(L)[1], z)
-  const full = stack(30)
-  const yMin = Math.min(...full.map(({ L, z, height }) => iso(-half(L)[0], -half(L)[1], z + height)[1])) - 12
-  const yMax = Math.max(...full.map(({ L, z }) => iso(half(L)[0], half(L)[1], z - 12)[1])) + 12
-  const xMin = Math.min(...full.map(({ L }) => iso(-half(L)[0], half(L)[1], 0)[0])) - 8
-  const labelX = Math.max(...full.map(({ L, z }) => right(L, z)[0])) + 28
-  const xMax = labelX + 150
-
-  // Labels sit at their part's height, nudged apart so none overlap.
+  // Labels sit level with their part, nudged apart so none overlap.
   const labels = []
-  for (const { L, z } of [...placed].reverse()) {
-    const anchor = iso((L.x ?? 0) + (L.w ?? L.r * 1.7) / 2, -(L.d ?? L.r * 1.7) / 2, z + (L.h ?? 0) / 2)
+  for (const p of placed) {
+    const anchor = [p.w / 2 + 4, p.y + p.h / 2]
     const prev = labels.at(-1)
-    labels.push({ L, anchor, ly: prev ? Math.max(anchor[1], prev.ly + 22) : anchor[1] })
+    labels.push({ p, anchor, ly: prev ? Math.max(anchor[1], prev.ly + 24) : anchor[1] })
   }
-  const inView = components.filter((c) => layers.some((L) => L.part === c.name))
+
+  const inView = components.filter((c) => parts.some((p) => p.part === c.name))
   const shared = inView.filter((c) => c.status === 'identical' || c.status === 'tuned').length
   const unverified = inView.filter((c) => c.status === 'unverified').length
 
@@ -186,8 +259,9 @@ export default function ExplodedView({ kind, components, onSelect, className = '
     <figure className={`rounded-xl border border-line bg-card p-4 sm:p-5 ${className}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <figcaption className="text-sm font-semibold">
-          Exploded view <span className="font-normal text-muted">
-            · {unverified ? `${unverified} of ${layers.length} parts look alike, none verified yet` : `${shared} of ${layers.length} major parts shared`}
+          Exploded view{' '}
+          <span className="font-normal text-muted">
+            · {unverified ? `${unverified} of ${parts.length} parts look alike, none verified yet` : `${shared} of ${parts.length} major parts shared`}
           </span>
         </figcaption>
         <button
@@ -199,62 +273,73 @@ export default function ExplodedView({ kind, components, onSelect, className = '
         </button>
       </div>
       <svg
-        viewBox={`${xMin} ${yMin} ${xMax - xMin} ${yMax - yMin}`}
+        viewBox={`${-half - 14} -12 ${labelX + 170 + half + 14} ${height + 24}`}
         className="mt-2 h-[min(460px,90vw)] w-full"
         role="img"
-        aria-label={`Exploded view: ${layers.map((L) => `${L.part}, ${STATUS[byName[L.part].status].label}`).join('; ')}`}
+        aria-label={`Exploded view: ${parts.map((p) => `${p.part}, ${STATUS[byName[p.part].status].label}`).join('; ')}`}
       >
-        <line x1="0" x2="0" y1={iso(0, 0, topZ)[1]} y2={iso(0, 0, 0)[1]} stroke="var(--line)" strokeDasharray="3 5" />
-        {placed.map(({ L, z: lz }) => {
-          const c = byName[L.part]
-          const dim = focus && focus !== L.part
+        <line x1="0" x2="0" y1="-6" y2={height + 6} stroke="var(--line)" strokeDasharray="3 5" />
+        {placed.map((p) => {
+          const tone = TONES[byName[p.part].status]
           return (
-            <g key={L.part} style={{ transition: 'opacity .2s' }} opacity={dim ? 0.35 : 1}>
-              <Layer L={L} z={lz} tone={toneOf(c.status)} />
+            <g
+              key={p.part}
+              transform={`translate(0 ${p.y})`}
+              fill={tone.fill}
+              stroke={tone.stroke}
+              color={tone.stroke}
+              strokeWidth={SW}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              opacity={focus && focus !== p.part ? 0.3 : 1}
+              style={{ transition: 'opacity .2s' }}
+            >
+              <p.D />
             </g>
           )
         })}
-        {labels.map(({ L, anchor, ly }) => {
-          const c = byName[L.part]
-          const label = L.part.split(' /')[0]
+        {labels.map(({ p, anchor, ly }) => {
+          const c = byName[p.part]
           return (
             <g
-              key={L.part}
+              key={p.part}
               tabIndex={onSelect ? 0 : -1}
               role={onSelect ? 'button' : undefined}
-              aria-label={onSelect ? `${L.part}: show details` : undefined}
-              onMouseEnter={() => setFocus(L.part)}
+              aria-label={onSelect ? `${p.part}: show details` : undefined}
+              onMouseEnter={() => setFocus(p.part)}
               onMouseLeave={() => setFocus(null)}
-              onFocus={() => setFocus(L.part)}
+              onFocus={() => setFocus(p.part)}
               onBlur={() => setFocus(null)}
-              onClick={() => onSelect?.(L.part)}
-              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelect?.(L.part)}
+              onClick={() => onSelect?.(p.part)}
+              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelect?.(p.part)}
               className={onSelect ? 'cursor-pointer outline-none' : ''}
             >
               <polyline
-                points={`${anchor[0] + 4},${anchor[1]} ${labelX - 22},${ly} ${labelX - 10},${ly}`}
+                points={`${anchor[0]},${anchor[1]} ${labelX - 22},${ly} ${labelX - 10},${ly}`}
                 fill="none"
-                stroke={focus === L.part ? 'var(--ink)' : 'var(--muted)'}
+                stroke={focus === p.part ? 'var(--ink)' : 'var(--muted)'}
                 strokeWidth=".8"
                 strokeDasharray="2 3"
               />
-              <circle cx={anchor[0] + 4} cy={anchor[1]} r="2.5" fill="var(--ink)" />
-              <rect x={labelX - 6} y={ly - 15} width="150" height="30" fill="transparent" />
-              <circle cx={labelX + 2} cy={ly} r="4.5" fill={toneOf(c.status).side} />
-              <text x={labelX + 12} y={ly + 4.5} fontSize="15" fontWeight={focus === L.part ? 700 : 500} fill="var(--ink)">
-                {label}
+              <circle cx={anchor[0]} cy={anchor[1]} r="2.5" fill="var(--ink)" />
+              <rect x={labelX - 6} y={ly - 15} width="170" height="30" fill="transparent" />
+              <circle cx={labelX + 2} cy={ly} r="5" fill={TONES[c.status].stroke} />
+              <text x={labelX + 13} y={ly + 5} fontSize="16" fontWeight={focus === p.part ? 700 : 500} fill="var(--ink)">
+                {p.part.split(' /')[0]}
               </text>
             </g>
           )
         })}
       </svg>
       <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-        {Object.entries(STATUS).filter(([k]) => inView.some((c) => c.status === k)).map(([k, s]) => (
-          <li key={k} className="flex items-center gap-1.5">
-            <span className={`size-2.5 rounded-sm ${s.dot}`} />
-            {s.label}
-          </li>
-        ))}
+        {Object.entries(STATUS)
+          .filter(([k]) => inView.some((c) => c.status === k))
+          .map(([k, s]) => (
+            <li key={k} className="flex items-center gap-1.5">
+              <span className={`size-2.5 rounded-sm ${s.dot}`} />
+              {s.label}
+            </li>
+          ))}
       </ul>
     </figure>
   )
