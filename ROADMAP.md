@@ -51,6 +51,32 @@ Add a box at the top of Look up (or any step) where a buyer pastes a link, for e
 
 Don't scrape Amazon: its Conditions of Use prohibit robots and data extraction. Use the Amazon Creators API (which replaces PA-API 5 and needs an Associates account) for identity only.
 
+### 3a. Product data strategy
+
+Build the catalog on demand, one pasted link at a time and one product category at a time, rather than crawling retailers in the background. Most of the millions of products for sale will never be compared, so indexing them up front is expensive and hard to keep accurate. Every paste adds one well-sourced product, and each new category goes live only once its breakdown template is proven.
+
+#### Paste a link is the front door
+
+- **Each paste builds the catalog.** A pasted link creates a product record or reuses one, then runs the paste-a-link pipeline. If the product is unknown and can't be resolved automatically, the paste becomes a research request.
+- **Cache so repeat pastes are instant.** Look up products by retailer ID (ASIN, SKU), GTIN/UPC and normalized brand + model. A second paste of the same product, from any retailer, returns the stored record and its citations straight away.
+- **Demand sets the order.** Pastes that can't be resolved yet are counted, so the review queue starts with the products people actually ask about.
+
+#### One category at a time
+
+Start with **kitchen tools**, since the Rapid-Prep and Dash mandolines are already in the mockup as a sourced but unverified pair. Each category gets a playbook before the next one starts:
+
+1. **Part taxonomy:** a fixed list of components and their share of the build. For a mandoline: blade, frame or body, thickness adjuster, hand guard, julienne and cutting inserts, feet and storage.
+2. **Sameness test:** what counts as identical, tuned or unique for that category, such as matching dimensions, tooling and mold marks, part numbers or the same factory.
+3. **Source playbook:** where the evidence lives, best first. For kitchen tools: maker pages and manuals, US import records (bills of lading name the shipping factory; services such as ImportYeti search them), OEM and factory catalogs selling the same tooling, design patents, and teardown photos. Electronics add FCC ID filings; cars add platform documents and NHTSA records.
+4. **Extraction prompt and schema:** the Claude prompt and JSON schema tuned to that taxonomy.
+5. **Accuracy check:** break down about 20 products by hand, run the pipeline on the same ones, and compare. The category opens to everyone once the pipeline matches the hand breakdowns closely enough to trust.
+
+A likely order after kitchen tools is small kitchen appliances, then consumer electronics (where FCC filings make twins easy to prove), then cars.
+
+#### Light background enrichment
+
+Background jobs only touch products people have already pasted. A nightly cron re-checks their sources for changes and broken links, fills missing fields from new sources, and looks for twins among products in the same category. There is no general crawler.
+
 ### 4. Verified owners
 
 People who bought a product can add facts about it, with proof.
