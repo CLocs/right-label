@@ -1,7 +1,7 @@
 import { STATUS } from '../data/comparisons.js'
 import { useMemo, useState } from 'react'
 import ExplodedView from './ExplodedView.jsx'
-import { Pill, SuvDrawing, FryerDrawing } from './ui.jsx'
+import { Pill, Drawing } from './ui.jsx'
 import { usd, ORDER } from '../lib/format.js'
 
 const FILTERS = [
@@ -32,16 +32,26 @@ function ProductCard({ p, side, kind }) {
     <article className="flex flex-col rounded-xl border border-line bg-card p-5 sm:p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <div className="font-mono text-xs text-muted">Product {side} · {p.year}</div>
+          <div className="font-mono text-xs text-muted">Product {side}{p.year ? ` · ${p.year}` : ''}</div>
           <div className="mt-1 text-sm font-medium text-muted">{p.brand}</div>
           <h2 className="font-display text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">{p.name}</h2>
         </div>
         <div className="font-mono text-2xl font-semibold sm:text-3xl">{usd(p.price)}</div>
       </div>
       <div className="my-5 flex h-28 items-center justify-center rounded-lg border border-dashed border-line bg-paper text-ink/80">
-        {kind === 'cars' ? <SuvDrawing /> : <FryerDrawing />}
+        <Drawing kind={kind} />
       </div>
-      <p className="text-sm text-muted">{p.tagline}</p>
+      <p className="text-sm text-muted">
+        {p.tagline}
+        {p.source && (
+          <>
+            {' · '}
+            <a href={p.source} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">
+              Maker's page
+            </a>
+          </>
+        )}
+      </p>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 border-t border-line">
         {p.specs.map(([k, v]) => (
           <div key={k} className="border-b border-line py-2">
@@ -55,6 +65,7 @@ function ProductCard({ p, side, kind }) {
 }
 
 function DnaMatch({ shared, totals, components, takeaway, onSegment }) {
+  const unverified = totals.unverified ?? 0
   return (
     <section aria-labelledby="dna" className="mt-6 rounded-xl border border-line bg-card p-5 sm:p-8">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:items-end">
@@ -63,8 +74,10 @@ function DnaMatch({ shared, totals, components, takeaway, onSegment }) {
           <div className="mt-1 flex items-baseline gap-3">
             <span className="font-mono text-6xl font-semibold tracking-tighter sm:text-7xl">{shared}%</span>
           </div>
-          <div className="font-display text-xl font-semibold">Mechanically shared</div>
-          <div className="font-mono text-sm text-muted">{100 - shared}% different</div>
+          <div className="font-display text-xl font-semibold">{unverified ? 'Verified shared' : 'Mechanically shared'}</div>
+          <div className="font-mono text-sm text-muted">
+            {unverified ? `${unverified}% looks alike, not yet verified` : `${100 - shared}% different`}
+          </div>
         </div>
         <p className="max-w-[60ch] font-display text-xl leading-snug sm:text-2xl">{takeaway}</p>
       </div>
@@ -72,7 +85,8 @@ function DnaMatch({ shared, totals, components, takeaway, onSegment }) {
       <div className="mt-8">
         <div className="mb-2 flex justify-between font-mono text-xs text-muted">
           <span>Shared ← {shared}%</span>
-          <span>{100 - shared}% → Different</span>
+          {unverified > 0 && <span>{unverified}% unverified</span>}
+          <span>{100 - shared - unverified}% → Different</span>
         </div>
         <div className="flex h-14 gap-[2px] overflow-hidden rounded-md">
           {[...components].sort((x, y) => ORDER[x.status] - ORDER[y.status]).map((c) => (
@@ -91,7 +105,7 @@ function DnaMatch({ shared, totals, components, takeaway, onSegment }) {
           ))}
         </div>
         <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-          {Object.entries(STATUS).map(([k, s]) => (
+          {Object.entries(STATUS).filter(([k]) => totals[k]).map(([k, s]) => (
             <li key={k} className="flex items-center gap-2">
               <span className={`size-3 rounded-sm ${s.dot}`} />
               {s.label}
@@ -168,8 +182,9 @@ function Breakdown({ components, filter, setFilter, open, toggleRow, setOpen, na
               {isOpen && <p className="-mt-2 hidden pb-3 font-mono text-xs text-muted xl:block">{c.part}</p>}
               {isOpen && (
                 <div className="grid gap-3 pb-5 sm:grid-cols-2">
-                  <Detail title="What's the same" tone="same" text={c.same} />
+                  <Detail title="What's the same" tone={c.status === 'unverified' ? 'unverified' : 'same'} text={c.same} />
                   <Detail title="What's different" tone={c.status === 'identical' ? 'muted' : c.status} text={c.different} />
+                  <Sources list={c.sources} />
                 </div>
               )}
             </li>
@@ -181,8 +196,27 @@ function Breakdown({ components, filter, setFilter, open, toggleRow, setOpen, na
   )
 }
 
+// Nick's rule: every claim shows where it came from, or says plainly that it has no source yet.
+function Sources({ list }) {
+  return (
+    <p className="text-sm text-muted sm:col-span-2">
+      <span className="font-semibold">Sources: </span>
+      {list?.length
+        ? list.map(([label, url], i) => (
+            <span key={url}>
+              {i > 0 && ' · '}
+              <a href={url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">
+                {label}
+              </a>
+            </span>
+          ))
+        : 'none yet (sample data, editor estimate)'}
+    </p>
+  )
+}
+
 function Detail({ title, tone, text }) {
-  const border = { same: 'border-same', tuned: 'border-tuned', unique: 'border-unique', muted: 'border-line' }[tone]
+  const border = { same: 'border-same', tuned: 'border-tuned', unique: 'border-unique', unverified: 'border-muted', muted: 'border-line' }[tone]
   return (
     <div className={`rounded-lg border-l-4 ${border} bg-card p-4`}>
       <div className="text-xs font-semibold text-muted">{title}</div>
@@ -204,7 +238,9 @@ function Chevron({ open }) {
 }
 
 function Tradeoffs({ data, delta, pricier, cheaper }) {
-  const max = Math.max(...data.spendMore.map((s) => s.amount))
+  // Unpriced comparisons (no sourced cost split) list the differences without dollar bars.
+  const priced = data.spendMore.every((s) => s.amount != null)
+  const max = priced ? Math.max(...data.spendMore.map((s) => s.amount)) : 1
   const badge = data.spendMore[0]
   return (
     <section aria-labelledby="money" className="mt-12">
@@ -222,24 +258,32 @@ function Tradeoffs({ data, delta, pricier, cheaper }) {
               <li key={s.item}>
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="font-medium">{s.item}</span>
-                  <span className="font-mono text-sm">{usd(s.amount)}</span>
+                  {priced && <span className="font-mono text-sm">{usd(s.amount)}</span>}
                 </div>
-                <div className="mt-1.5 h-2 rounded-full bg-paper">
-                  <div
-                    className={`h-2 rounded-full ${i === 0 ? 'bg-ink' : 'bg-unique'}`}
-                    style={{ width: `${(s.amount / max) * 100}%` }}
-                  />
-                </div>
+                {priced && (
+                  <div className="mt-1.5 h-2 rounded-full bg-paper">
+                    <div
+                      className={`h-2 rounded-full ${i === 0 ? 'bg-ink' : 'bg-unique'}`}
+                      style={{ width: `${(s.amount / max) * 100}%` }}
+                    />
+                  </div>
+                )}
                 <p className="mt-1 text-sm text-muted">{s.note}</p>
               </li>
             ))}
           </ul>
-          <div className="mt-6 flex items-baseline justify-between rounded-lg bg-paper px-4 py-3">
-            <span className="text-sm font-semibold">Badge tax</span>
-            <span className="font-mono text-sm">
-              {usd(badge.amount)} · {Math.round((badge.amount / delta) * 100)}% of the gap
-            </span>
-          </div>
+          {priced ? (
+            <div className="mt-6 flex items-baseline justify-between rounded-lg bg-paper px-4 py-3">
+              <span className="text-sm font-semibold">Badge tax</span>
+              <span className="font-mono text-sm">
+                {usd(badge.amount)} · {Math.round((badge.amount / delta) * 100)}% of the gap
+              </span>
+            </div>
+          ) : (
+            <p className="mt-6 rounded-lg bg-paper px-4 py-3 text-sm text-muted">
+              No dollar split yet: we haven't found sourced cost data for these differences.
+            </p>
+          )}
         </div>
 
         <div className="rounded-xl border border-line bg-card p-5 sm:p-6">
@@ -259,7 +303,7 @@ function Tradeoffs({ data, delta, pricier, cheaper }) {
           <div className="mt-6 rounded-lg border border-same/40 bg-same-bg px-4 py-3 text-sm">
             <span className="font-semibold text-same">Buy the {cheaper.brand} if</span>{' '}
             you care about what the {data.noun} does. <span className="font-semibold">Buy the {pricier.brand} if</span>{' '}
-            the cabin, screen and warranty are worth {usd(delta)} to you.
+            {data.pricierIf.replace('{delta}', usd(delta))}
           </div>
         </div>
       </div>
@@ -276,7 +320,7 @@ export default function CompareView({ data }) {
   const pricier = b.price >= a.price ? b : a
 
   const totals = useMemo(() => {
-    const t = { identical: 0, tuned: 0, unique: 0 }
+    const t = { identical: 0, tuned: 0, unverified: 0, unique: 0 }
     for (const c of data.components) t[c.status] += c.weight
     return t
   }, [data])

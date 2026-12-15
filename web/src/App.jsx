@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { comparisons, families, metrics, weightsFor } from './data/comparisons.js'
-import { Logo } from './components/ui.jsx'
+import { Logo, TAGLINE } from './components/ui.jsx'
 import { fullName } from './lib/format.js'
 import Lookup from './components/Lookup.jsx'
 import CompareView from './components/Compare.jsx'
@@ -65,8 +65,9 @@ export default function App() {
     <div className="min-h-screen bg-paper text-ink">
       <header className="sticky top-0 z-10 border-b border-ink/90 bg-card">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
-          <a href="#lookup" className="rounded focus-visible:outline-2 focus-visible:outline-ink">
+          <a href="#lookup" className="flex items-baseline gap-3 rounded focus-visible:outline-2 focus-visible:outline-ink">
             <Logo />
+            <span className="hidden text-sm text-muted lg:inline">{TAGLINE}</span>
           </a>
           <nav aria-label="Steps" className="-mx-1 overflow-x-auto">
             <ol className="flex gap-1 px-1">
@@ -99,7 +100,8 @@ export default function App() {
         {step !== 'lookup' && (
           <div className="flex flex-wrap items-center justify-between gap-3 py-5 text-sm">
             <span className="text-muted">
-              You looked up <span className="font-semibold text-ink">{fullName(picked)}</span> · {family.length - 1} mechanical twins on{' '}
+              You looked up <span className="font-semibold text-ink">{fullName(picked)}</span> · {family.length - 1}{' '}
+              {comparisons[cat].unverified ? 'possible twin (unverified) ·' : 'mechanical twins on'}{' '}
               <span className="font-mono text-ink">{comparisons[cat].platform}</span>
             </span>
             <a href="#lookup" className="font-medium underline underline-offset-4 hover:no-underline">
@@ -126,7 +128,7 @@ export default function App() {
         )}
 
         <p className="mt-10 border-t border-line pt-4 font-mono text-xs text-muted">
-          Sample data for a design mockup. Part numbers, prices, scores and dollar splits are illustrative, not verified.
+          Car and air fryer data is illustrative sample data. Mandoline specs come from each maker's product page, linked on every part; scores are our ranking of those specs.
         </p>
       </main>
     </div>

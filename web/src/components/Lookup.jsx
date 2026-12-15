@@ -4,7 +4,11 @@ import { Drawing } from './ui.jsx'
 import { usd, fullName } from '../lib/format.js'
 import ExplodedView from './ExplodedView.jsx'
 
-const KEYWORDS = { cars: 'car suv crossover hybrid', airFryers: 'air fryer kitchen appliance' }
+const KEYWORDS = {
+  cars: 'car suv crossover hybrid',
+  airFryers: 'air fryer kitchen appliance',
+  kitchenTools: 'kitchen tool mandoline mandolin slicer',
+}
 
 const catalog = Object.entries(families).flatMap(([cat, list]) =>
   list.map((p) => ({
@@ -97,15 +101,22 @@ export default function Lookup({ onPick, initialQuery = '' }) {
                 <span className="font-mono text-sm">{usd(p.price)}</span>
               </div>
               <span className="font-display text-xl font-semibold">{p.name}</span>
-              <span className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full bg-same-bg px-2.5 py-1 font-mono text-xs text-same">
-                <span className="size-1.5 rounded-full bg-same" />
-                {p.twins} mechanical twins found
-              </span>
+              {comparisons[p.cat].unverified ? (
+                <span className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full bg-line/60 px-2.5 py-1 font-mono text-xs text-muted">
+                  <span className="size-1.5 rounded-full bg-muted" />
+                  {p.twins} look-alike{p.twins === 1 ? '' : 's'}, unverified
+                </span>
+              ) : (
+                <span className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full bg-same-bg px-2.5 py-1 font-mono text-xs text-same">
+                  <span className="size-1.5 rounded-full bg-same" />
+                  {p.twins} mechanical twins found
+                </span>
+              )}
             </button>
           </li>
         ))}
         {results.length === 0 && (
-          <li className="text-muted">No twins on file for that yet. This mockup covers compact hybrid SUVs and 5.8 qt air fryers.</li>
+          <li className="text-muted">No twins on file for that yet. This mockup covers compact hybrid SUVs, 5.8 qt air fryers and upright mandolines.</li>
         )}
       </ul>
     </section>

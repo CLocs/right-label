@@ -1,17 +1,27 @@
 import { STATUS } from '../data/comparisons.js'
 
+// The mark is a tiny DNA Match chart: a big shared bar (green), a small tuned
+// bar (amber) and a tiny bar of real difference (blue).
+export function LogoMark({ size = 26 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 28 26" aria-hidden="true">
+      <rect width="28" height="7" rx="2" fill="var(--same)" />
+      <rect y="9.5" width="14" height="7" rx="2" fill="var(--tuned)" />
+      <rect y="19" width="6" height="7" rx="2" fill="var(--unique)" />
+    </svg>
+  )
+}
+
 export function Logo() {
   return (
-    <span className="flex items-center gap-2 font-display text-xl font-bold tracking-tight">
-      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
-        <rect x="1" y="5" width="24" height="16" rx="2" fill="none" stroke="currentColor" strokeWidth="2" />
-        <rect x="13" y="5" width="12" height="16" rx="0" fill="currentColor" />
-        <circle cx="7" cy="13" r="2" fill="currentColor" />
-      </svg>
+    <span className="flex items-center gap-2.5 font-display text-xl font-bold tracking-tight">
+      <LogoMark />
       Right Label
     </span>
   )
 }
+
+export const TAGLINE = "See what's shared. Pay for what's different."
 
 export function Pill({ status }) {
   const s = STATUS[status]
@@ -50,6 +60,24 @@ export function FryerDrawing() {
   )
 }
 
+export function MandolineDrawing() {
+  return (
+    <svg viewBox="0 0 120 100" className="h-24 w-auto" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+      <path d="M30 90 L44 16 Q46 10 52 10 H70 Q76 10 78 16 L92 90" />
+      <rect x="50" y="2" width="22" height="20" rx="3" />
+      <path d="M61 22 V34" />
+      <path d="M40 46 H82 M38 56 H84" />
+      <path d="M46 46 L50 56 M56 46 L58 56 M66 46 L66 56 M76 46 L74 56" opacity=".6" />
+      <rect x="24" y="74" width="74" height="16" rx="3" />
+      <circle cx="92" cy="40" r="5" /><circle cx="94" cy="62" r="4" />
+      <path d="M8 94 H112" strokeDasharray="3 4" opacity=".5" />
+    </svg>
+  )
+}
+
+const DRAWINGS = { cars: SuvDrawing, airFryers: FryerDrawing, kitchenTools: MandolineDrawing }
+
 export function Drawing({ kind }) {
-  return kind === 'cars' ? <SuvDrawing /> : <FryerDrawing />
+  const D = DRAWINGS[kind] ?? FryerDrawing
+  return <D />
 }

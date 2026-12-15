@@ -1,5 +1,7 @@
 # Right Label web mockup
 
+See [../ROADMAP.md](../ROADMAP.md) for where this is headed.
+
 Phase 1 proof of concept: a single-page React + Tailwind mockup with two hand-curated comparisons (cars and air fryers).
 
 ```bash

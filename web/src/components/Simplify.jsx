@@ -47,7 +47,7 @@ export default function Simplify({ cat, family, metricList, priorities, setPrior
                 <td className="px-4 py-3 text-sm font-semibold">DNA match</td>
                 {family.map((c) => (
                   <td key={fullName(c)} className={`px-4 py-3 font-mono text-sm ${c === picked ? 'bg-paper' : ''}`}>
-                    {c.base ? 'Base model' : `${c.dna}% shared`}
+                    {c.base ? 'Base model' : c.dna == null ? 'Unverified' : `${c.dna}% shared`}
                   </td>
                 ))}
               </tr>
