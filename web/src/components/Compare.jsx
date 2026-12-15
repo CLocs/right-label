@@ -1,5 +1,6 @@
 import { STATUS } from '../data/comparisons.js'
 import { useMemo, useState } from 'react'
+import ExplodedView from './ExplodedView.jsx'
 import { Pill, SuvDrawing, FryerDrawing } from './ui.jsx'
 import { usd, ORDER } from '../lib/format.js'
 
@@ -113,7 +114,7 @@ function Breakdown({ components, filter, setFilter, open, toggleRow, setOpen, na
   const allOpen = rows.length > 0 && rows.every((r) => open.has(r.name))
 
   return (
-    <section aria-labelledby="breakdown" className="mt-12">
+    <section aria-labelledby="breakdown">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-ink pb-3">
         <div>
           <h2 id="breakdown" className="font-display text-3xl font-semibold tracking-tight">Component breakdown</h2>
@@ -154,16 +155,17 @@ function Breakdown({ components, filter, setFilter, open, toggleRow, setOpen, na
               <button
                 onClick={() => toggleRow(c.name)}
                 aria-expanded={isOpen}
-                className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-4 text-left hover:bg-card focus-visible:outline-2 focus-visible:outline-ink sm:grid-cols-[minmax(0,1.3fr)_12.5rem_minmax(0,1.6fr)_4rem_1.5rem]"
+                className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-4 text-left hover:bg-card focus-visible:outline-2 focus-visible:outline-ink sm:grid-cols-[minmax(0,1.3fr)_12.5rem_minmax(0,1.6fr)_4rem_1.5rem] xl:grid-cols-[minmax(0,1fr)_12.5rem_3rem_1.5rem]"
               >
                 <span className="font-display text-lg font-semibold">{c.name}</span>
                 <span className="justify-self-end sm:justify-self-start">
                   <Pill status={c.status} />
                 </span>
-                <span className="col-span-2 truncate font-mono text-xs text-muted sm:col-span-1">{c.part}</span>
+                <span className="col-span-2 truncate font-mono text-xs text-muted sm:col-span-1 xl:hidden">{c.part}</span>
                 <span className="hidden text-right font-mono text-sm text-muted sm:block">{c.weight}%</span>
                 <Chevron open={isOpen} />
               </button>
+              {isOpen && <p className="-mt-2 hidden pb-3 font-mono text-xs text-muted xl:block">{c.part}</p>}
               {isOpen && (
                 <div className="grid gap-3 pb-5 sm:grid-cols-2">
                   <Detail title="What's the same" tone="same" text={c.same} />
@@ -300,15 +302,21 @@ export default function CompareView({ data }) {
     <>
       <ComparisonHeader a={a} b={b} delta={delta} kind={data.id} />
       <DnaMatch shared={shared} totals={totals} components={data.components} takeaway={data.takeaway} onSegment={revealRow} />
-      <Breakdown
-        components={data.components}
-        filter={filter}
-        setFilter={setFilter}
-        open={open}
-        toggleRow={toggleRow}
-        setOpen={setOpen}
-        names={[a.brand, b.brand]}
-      />
+      <div className="mt-12 grid items-start gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="xl:sticky xl:top-24">
+          <ExplodedView kind={data.id} components={data.components} onSelect={revealRow} />
+          <p className="mt-2 text-sm text-muted">Click a part to open it in the breakdown.</p>
+        </div>
+        <Breakdown
+          components={data.components}
+          filter={filter}
+          setFilter={setFilter}
+          open={open}
+          toggleRow={toggleRow}
+          setOpen={setOpen}
+          names={[a.brand, b.brand]}
+        />
+      </div>
       <Tradeoffs data={data} delta={delta} pricier={pricier} cheaper={pricier === a ? b : a} />
     </>
   )

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { comparisons, families } from '../data/comparisons.js'
 import { Drawing } from './ui.jsx'
 import { usd, fullName } from '../lib/format.js'
+import ExplodedView from './ExplodedView.jsx'
 
 const KEYWORDS = { cars: 'car suv crossover hybrid', airFryers: 'air fryer kitchen appliance' }
 
@@ -16,14 +17,19 @@ const catalog = Object.entries(families).flatMap(([cat, list]) =>
 
 export default function Lookup({ onPick, initialQuery = '' }) {
   const [query, setQuery] = useState(initialQuery)
+  const [hovered, setHovered] = useState(null)
   const q = query.trim().toLowerCase()
   const results = useMemo(
     () => (q ? catalog.filter((p) => q.split(/\s+/).every((w) => p.haystack.includes(w))) : catalog),
     [q],
   )
+  const preview = hovered ?? results[0] ?? catalog[0]
+  const pair = comparisons[preview.cat]
 
   return (
-    <section aria-labelledby="lookup" className="pt-4 sm:pt-10">
+    <section aria-labelledby="lookup" className="pt-4 sm:pt-8">
+      <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <div>
       <h1 id="lookup" className="max-w-[18ch] font-display text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl">
         What are you thinking of buying?
       </h1>
@@ -54,11 +60,20 @@ export default function Lookup({ onPick, initialQuery = '' }) {
             placeholder="Try “RAV4” or “air fryer”"
             className="min-h-14 w-full bg-transparent text-lg outline-none placeholder:text-muted"
           />
-          <button type="submit" className="min-h-10 whitespace-nowrap rounded-lg bg-ink px-4 text-sm font-semibold text-paper">
+          <button type="submit" className="min-h-10 flex-none whitespace-nowrap rounded-lg bg-ink px-4 text-sm font-semibold text-paper">
             Find twins
           </button>
         </div>
       </form>
+      </div>
+      <div>
+        <p className="mb-2 text-sm text-muted">
+          Under the badge: <span className="font-semibold text-ink">{pair.products[0].brand} {pair.products[0].name}</span> vs{' '}
+          <span className="font-semibold text-ink">{pair.products[1].brand} {pair.products[1].name}</span>
+        </p>
+        <ExplodedView key={preview.cat} kind={preview.cat} components={pair.components} />
+      </div>
+      </div>
 
       <h2 className="mt-10 mb-3 text-sm font-semibold text-muted">
         {q ? `${results.length} match${results.length === 1 ? '' : 'es'}` : 'Popular look-ups'}
@@ -68,6 +83,10 @@ export default function Lookup({ onPick, initialQuery = '' }) {
           <li key={fullName(p)}>
             <button
               onClick={() => onPick(p)}
+              onMouseEnter={() => setHovered(p)}
+              onMouseLeave={() => setHovered(null)}
+              onFocus={() => setHovered(p)}
+              onBlur={() => setHovered(null)}
               className="group flex w-full flex-col rounded-xl border border-line bg-card p-4 text-left transition-colors hover:border-ink focus-visible:outline-2 focus-visible:outline-ink"
             >
               <div className="flex h-24 items-center justify-center rounded-lg bg-paper text-ink/80">
