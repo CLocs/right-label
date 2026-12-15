@@ -1,17 +1,27 @@
 import { STATUS } from '../data/comparisons.js'
 
+// The mark is a tiny DNA Match chart: a big shared bar (green), a small tuned
+// bar (amber) and a tiny bar of real difference (blue).
+export function LogoMark({ size = 26 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 28 26" aria-hidden="true">
+      <rect width="28" height="7" rx="2" fill="var(--same)" />
+      <rect y="9.5" width="14" height="7" rx="2" fill="var(--tuned)" />
+      <rect y="19" width="6" height="7" rx="2" fill="var(--unique)" />
+    </svg>
+  )
+}
+
 export function Logo() {
   return (
-    <span className="flex items-center gap-2 font-display text-xl font-bold tracking-tight">
-      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
-        <rect x="1" y="5" width="24" height="16" rx="2" fill="none" stroke="currentColor" strokeWidth="2" />
-        <rect x="13" y="5" width="12" height="16" rx="0" fill="currentColor" />
-        <circle cx="7" cy="13" r="2" fill="currentColor" />
-      </svg>
+    <span className="flex items-center gap-2.5 font-display text-xl font-bold tracking-tight">
+      <LogoMark />
       Right Label
     </span>
   )
 }
+
+export const TAGLINE = "See what's shared. Pay for what's different."
 
 export function Pill({ status }) {
   const s = STATUS[status]
