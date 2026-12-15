@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { comparisons, families, metrics, weightsFor } from './data/comparisons.js'
-import { Logo } from './components/ui.jsx'
+import { Logo, TAGLINE } from './components/ui.jsx'
 import { fullName } from './lib/format.js'
 import Lookup from './components/Lookup.jsx'
 import CompareView from './components/Compare.jsx'
@@ -65,8 +65,9 @@ export default function App() {
     <div className="min-h-screen bg-paper text-ink">
       <header className="sticky top-0 z-10 border-b border-ink/90 bg-card">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
-          <a href="#lookup" className="rounded focus-visible:outline-2 focus-visible:outline-ink">
+          <a href="#lookup" className="flex items-baseline gap-3 rounded focus-visible:outline-2 focus-visible:outline-ink">
             <Logo />
+            <span className="hidden text-sm text-muted lg:inline">{TAGLINE}</span>
           </a>
           <nav aria-label="Steps" className="-mx-1 overflow-x-auto">
             <ol className="flex gap-1 px-1">
