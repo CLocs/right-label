@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "build:single": "vite build --mode single --outDir dist-single",
+    "screenshots": "npm run build:single && node scripts/screenshots.mjs",
     "lint": "oxlint",
     "preview": "vite preview"
   },
@@ -20,6 +21,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "oxlint": "^1.97.0",
+    "playwright-core": "^1.66.0",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.3",
     "vite-plugin-singlefile": "^2.3.4"

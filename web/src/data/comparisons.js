@@ -244,3 +244,91 @@ export const STATUS = {
   tuned: { label: 'Shared Base / Tuned', dot: 'bg-tuned', pill: 'bg-tuned-bg text-tuned', bar: 'bg-tuned' },
   unique: { label: 'Unique Engineering', dot: 'bg-unique', pill: 'bg-unique-bg text-unique', bar: 'bg-unique' },
 }
+
+// Metrics a buyer can reduce a comparison to. `better` says which direction wins.
+// Each candidate scores 0-10 per metric; `value` is the human-readable figure.
+export const metrics = {
+  cars: [
+    { id: 'price', label: 'Price', better: 'low' },
+    { id: 'efficiency', label: 'Fuel economy', better: 'high' },
+    { id: 'comfort', label: 'Cabin comfort', better: 'high' },
+    { id: 'tech', label: 'Infotainment', better: 'high' },
+    { id: 'warranty', label: 'Warranty', better: 'high' },
+    { id: 'power', label: 'Power', better: 'high' },
+  ],
+  airFryers: [
+    { id: 'price', label: 'Price', better: 'low' },
+    { id: 'cooking', label: 'Cooking results', better: 'high' },
+    { id: 'smart', label: 'Smart features', better: 'high' },
+    { id: 'warranty', label: 'Warranty', better: 'high' },
+    { id: 'finish', label: 'Finish', better: 'high' },
+    { id: 'noise', label: 'Quiet fan', better: 'high' },
+  ],
+}
+
+// Every mechanical twin in the family, for look-up and ranking.
+// `dna` is the overlap with the family's base model.
+export const families = {
+  cars: [
+    {
+      brand: 'Toyota', name: 'RAV4 Hybrid XLE', price: 35000, dna: 100, base: true,
+      scores: {
+        price: [10, '$35,000'], efficiency: [9, '39 mpg'], comfort: [6, 'Standard glass'],
+        tech: [6, '10.5" screen'], warranty: [5, '3 yr / 36k'], power: [6, '219 hp'],
+      },
+    },
+    {
+      brand: 'Toyota', name: 'RAV4 Hybrid Limited', price: 41000, dna: 96,
+      scores: {
+        price: [7, '$41,000'], efficiency: [8, '38 mpg'], comfort: [7, 'Leather, heated rear'],
+        tech: [7, '10.5" + JBL'], warranty: [5, '3 yr / 36k'], power: [6, '219 hp'],
+      },
+    },
+    {
+      brand: 'Lexus', name: 'NX 350h', price: 46000, dna: 80,
+      scores: {
+        price: [4, '$46,000'], efficiency: [8, '37 mpg'], comfort: [9, 'Acoustic glass'],
+        tech: [9, '14" + HUD'], warranty: [8, '4 yr / 50k'], power: [7, '240 hp'],
+      },
+    },
+  ],
+  airFryers: [
+    {
+      brand: 'Corvo', name: 'Basic 5.8', price: 69, dna: 95,
+      scores: {
+        price: [10, '$69'], cooking: [9, '1,700 W'], smart: [2, 'Dial, 4 presets'],
+        warranty: [4, '1 yr'], finish: [4, 'Gloss plastic'], noise: [7, '52 dB'],
+      },
+    },
+    {
+      brand: 'Kestrel', name: 'Crisp 5.8 qt', price: 89, dna: 100, base: true,
+      scores: {
+        price: [8, '$89'], cooking: [9, '1,700 W'], smart: [5, 'Touch, 8 presets'],
+        warranty: [4, '1 yr'], finish: [6, 'Matte black'], noise: [8, '50 dB'],
+      },
+    },
+    {
+      brand: 'Halden', name: 'Pro Air 5.8', price: 149, dna: 92,
+      scores: {
+        price: [4, '$149'], cooking: [9, '1,700 W'], smart: [9, 'Wi-Fi, 12 presets'],
+        warranty: [7, '2 yr'], finish: [9, 'Brushed steel'], noise: [8, '50 dB'],
+      },
+    },
+  ],
+}
+
+// Rank-based weights: the top metric counts most, switched-off metrics count zero.
+export function weightsFor(priorities) {
+  const on = priorities.filter((p) => p.on)
+  return Object.fromEntries(priorities.map((p) => [p.id, p.on ? on.length - on.indexOf(p) : 0]))
+}
+
+export function scoreOf(candidate, weights) {
+  let sum = 0
+  let total = 0
+  for (const [id, w] of Object.entries(weights)) {
+    sum += w * candidate.scores[id][0]
+    total += w
+  }
+  return total ? sum / total : 0
+}
