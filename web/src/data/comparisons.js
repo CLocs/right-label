@@ -10,6 +10,7 @@ export const comparisons = {
     id: 'cars',
     label: 'Cars',
     noun: 'SUV',
+    pricierIf: 'the cabin, screen and warranty are worth {delta} to you.',
     platform: 'Toyota TNGA-K',
     products: [
       {
@@ -127,6 +128,7 @@ export const comparisons = {
     id: 'airFryers',
     label: 'Air Fryers',
     noun: 'air fryer',
+    pricierIf: 'Wi-Fi, the steel finish and a second year of warranty are worth {delta} to you.',
     platform: 'Ningbo-AF-5L',
     products: [
       {
@@ -237,12 +239,128 @@ export const comparisons = {
       'Identical cooking results in side-by-side tests',
     ],
   },
+
+  kitchenTools: {
+    id: 'kitchenTools',
+    label: 'Kitchen Tools',
+    noun: 'mandoline',
+    pricierIf: 'the 3-year warranty, separate chute and fry setting are worth {delta} to you, and you can still buy it (Dash lists it as sold out).',
+    platform: 'upright mandoline, maker not identified',
+    unverified: true,
+    products: [
+      {
+        brand: 'Pampered Chef',
+        name: 'Rapid-Prep Mandoline',
+        price: 79,
+        tagline: 'Upright mandoline, item 100351',
+        source: 'https://www.pamperedchef.com/shop/Kitchen+Tools/Food+Prep/Rapid-Prep+Mandoline/100351',
+        specs: [
+          ['Thickness', '1–8 mm, 8 settings'],
+          ['Size', '13 × 5 × 5¼ in'],
+          ['Warranty', '3 years'],
+          ['Made in', 'China'],
+        ],
+      },
+      {
+        brand: 'Dash',
+        name: 'Safe Slice Mandoline',
+        price: 49.99,
+        tagline: 'Collapsible mandoline (listed sold out)',
+        source: 'https://bydash.com/products/safe-slice-mandoline',
+        specs: [
+          ['Thickness', '1–8 mm, "30+ combos"'],
+          ['Size', '14 × 4.7 × 11 in'],
+          ['Warranty', '1 yr, 2 with registration'],
+          ['Made in', 'Not stated'],
+        ],
+      },
+    ],
+    takeaway:
+      'On paper these look alike: same thickness range, a pusher that keeps hands off the blade, a catch container, and both fold away. No source we found shows they come from the same factory, so this pair is a lead to check, not a verdict.',
+    components: [
+      {
+        name: 'Blade assembly',
+        status: 'unverified',
+        weight: 25,
+        part: 'Stainless-steel blade (both)',
+        same: 'Both makers describe a stainless-steel blade that food is pushed onto.',
+        different: 'No part number, teardown or filing found that shows whether the blade is the same part.',
+        sources: [['Pampered Chef', 'https://www.pamperedchef.com/shop/Kitchen+Tools/Food+Prep/Rapid-Prep+Mandoline/100351'], ['Dash', 'https://bydash.com/products/safe-slice-mandoline']],
+      },
+      {
+        name: 'Thickness control',
+        status: 'unverified',
+        weight: 15,
+        part: '1–8 mm dial (both)',
+        same: 'Both list a 1–8 mm thickness range set with a dial.',
+        different: 'Pampered Chef lists 8 settings. Dash says "30+ slicing combos" and in one image "40 levels", so its steps differ or its page is inconsistent.',
+        sources: [['Pampered Chef', 'https://www.pamperedchef.com/shop/Kitchen+Tools/Food+Prep/Rapid-Prep+Mandoline/100351'], ['Dash', 'https://bydash.com/products/safe-slice-mandoline']],
+      },
+      {
+        name: 'Cut styles',
+        status: 'unverified',
+        weight: 15,
+        part: 'Slice · julienne · fries / dice',
+        same: 'Both slice and julienne.',
+        different: 'Pampered Chef lists fries and dicing via a cutting-style dial; Dash lists dice, julienne and matchsticks.',
+        sources: [['Pampered Chef', 'https://www.pamperedchef.com/shop/Kitchen+Tools/Food+Prep/Rapid-Prep+Mandoline/100351'], ['Ready Set Feast (how-to)', 'https://readysetfeast.com/how-to-use-pampered-chef-mandolin/'], ['Dash', 'https://bydash.com/products/safe-slice-mandoline']],
+      },
+      {
+        name: 'Pusher / Chute',
+        status: 'unverified',
+        weight: 15,
+        part: 'Food pusher + chute',
+        same: 'Both feed food with a pusher so hands stay away from the blade.',
+        different: 'Pampered Chef also lists a separate food chute and a plunger; Dash names only an "ingredient pusher".',
+        sources: [['Pampered Chef', 'https://www.pamperedchef.com/shop/Kitchen+Tools/Food+Prep/Rapid-Prep+Mandoline/100351'], ['Ready Set Feast (how-to)', 'https://readysetfeast.com/how-to-use-pampered-chef-mandolin/'], ['Dash', 'https://bydash.com/products/safe-slice-mandoline']],
+      },
+      {
+        name: 'Catch container',
+        status: 'unverified',
+        weight: 10,
+        part: 'Food catch tray / container',
+        same: 'Both include a container that catches sliced food.',
+        different: 'Not enough detail to compare size or fit.',
+        sources: [['Pampered Chef', 'https://www.pamperedchef.com/shop/Kitchen+Tools/Food+Prep/Rapid-Prep+Mandoline/100351'], ['Dash', 'https://bydash.com/products/safe-slice-mandoline']],
+      },
+      {
+        name: 'Frame / Folding',
+        status: 'unverified',
+        weight: 10,
+        part: '13 × 5 × 5¼ in vs 14 × 4.7 × 11 in',
+        same: 'Both fold or collapse for storage, and both are top-rack dishwasher safe.',
+        different: 'Listed dimensions differ, which may mean different housings or that one is measured folded.',
+        sources: [['Pampered Chef', 'https://www.pamperedchef.com/shop/Kitchen+Tools/Food+Prep/Rapid-Prep+Mandoline/100351'], ['Dash', 'https://bydash.com/products/safe-slice-mandoline']],
+      },
+      {
+        name: 'Warranty',
+        status: 'unique',
+        weight: 10,
+        part: '3 yr vs 1 yr (2 with registration)',
+        same: 'Both are covered for home use.',
+        different: 'Pampered Chef: three years, noncommercial use. Dash: one year, two with registration.',
+        sources: [['Pampered Chef', 'https://www.pamperedchef.com/shop/Kitchen+Tools/Food+Prep/Rapid-Prep+Mandoline/100351'], ['Dash', 'https://bydash.com/products/safe-slice-mandoline']],
+      },
+    ],
+    spendMore: [
+      { item: 'Longer warranty', amount: null, note: '3 years vs 1 year (2 with registration).' },
+      { item: 'Separate chute and plunger', amount: null, note: 'Listed by Pampered Chef; Dash lists only a pusher.' },
+      { item: 'Fry setting', amount: null, note: 'Pampered Chef lists fries; Dash lists dice and matchsticks instead.' },
+    ],
+    saveMoney: [
+      'The same 1–8 mm thickness range, per both makers',
+      'A pusher that keeps hands away from the blade',
+      'A catch container and a cleaning brush',
+      'Folds away and goes in the dishwasher (top rack)',
+    ],
+  },
 }
 
 export const STATUS = {
   identical: { label: 'Identical Part', dot: 'bg-same', pill: 'bg-same-bg text-same', bar: 'bg-same' },
   tuned: { label: 'Shared Base / Tuned', dot: 'bg-tuned', pill: 'bg-tuned-bg text-tuned', bar: 'bg-tuned' },
   unique: { label: 'Unique Engineering', dot: 'bg-unique', pill: 'bg-unique-bg text-unique', bar: 'bg-unique' },
+  unverified: { label: 'Looks alike, unverified', dot: 'bg-muted', pill: 'bg-line/60 text-muted', bar: 'bg-muted/45' },
 }
 
 // Metrics a buyer can reduce a comparison to. `better` says which direction wins.
@@ -263,6 +381,14 @@ export const metrics = {
     { id: 'warranty', label: 'Warranty', better: 'high' },
     { id: 'finish', label: 'Finish', better: 'high' },
     { id: 'noise', label: 'Quiet fan', better: 'high' },
+  ],
+  kitchenTools: [
+    { id: 'price', label: 'Price', better: 'low' },
+    { id: 'thickness', label: 'Thickness range', better: 'high' },
+    { id: 'cuts', label: 'Cut styles', better: 'high' },
+    { id: 'safety', label: 'Hand safety', better: 'high' },
+    { id: 'warranty', label: 'Warranty', better: 'high' },
+    { id: 'storage', label: 'Storage size', better: 'high' },
   ],
 }
 
@@ -318,6 +444,24 @@ export const families = {
 }
 
 // Rank-based weights: the top metric counts most, switched-off metrics count zero.
+// Kitchen tools: values come from each maker's product page; scores are our ranking of those values.
+families.kitchenTools = [
+  {
+    brand: 'Pampered Chef', name: 'Rapid-Prep Mandoline', price: 79, dna: null, base: true,
+    scores: {
+      price: [5, '$79'], thickness: [8, '1–8 mm, 8 steps'], cuts: [7, 'Slice, julienne, fries'],
+      safety: [9, 'Pusher, chute, plunger'], warranty: [9, '3 years'], storage: [8, '13 × 5 × 5¼ in'],
+    },
+  },
+  {
+    brand: 'Dash', name: 'Safe Slice Mandoline', price: 49.99, dna: null,
+    scores: {
+      price: [8, '$49.99'], thickness: [8, '1–8 mm, 30+ combos'], cuts: [8, 'Slice, dice, julienne, matchstick'],
+      safety: [8, 'Ingredient pusher'], warranty: [5, '1 yr (2 registered)'], storage: [6, '14 × 4.7 × 11 in'],
+    },
+  },
+]
+
 export function weightsFor(priorities) {
   const on = priorities.filter((p) => p.on)
   return Object.fromEntries(priorities.map((p) => [p.id, p.on ? on.length - on.indexOf(p) : 0]))

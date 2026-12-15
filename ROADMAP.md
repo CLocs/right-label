@@ -9,6 +9,7 @@ Right Label shows how much two products really have in common under the badge, a
 - **Clickable mockup** (`web/`): React + Tailwind, deployed to GitHub Pages from `main`.
 - **User story flow:** 1 Look up → 2 Compare → 3 Simplify → 4 Recommend. Buyers can reorder, switch off and re-sort the metrics.
 - **Exploded view:** an isometric parts diagram on Look up and Compare, with shared parts in green, tuned parts in amber and unique parts in blue.
+- **Kitchen Tools example:** the Pampered Chef Rapid-Prep Mandoline next to the Dash Safe Slice Mandoline. Every part links to the makers' pages. No source we found shows a shared OEM yet, so each part is marked "Looks alike, unverified": it's a lead to research, not a verdict.
 - **Logo and tagline:** three bars stepping down, like a mini DNA Match chart: a big green bar (shared), a small amber one (tuned) and a tiny blue one (unique), standing for "mostly the same, a little different". It's used in the header and favicon.
 
 ## Next: live prototype
@@ -76,6 +77,7 @@ These estimates assume part-time solo work. Build the source tracking before pas
 - An exploded view built from real component data, with each part's citation one click away.
 - A browser extension that flags mechanical twins while you shop (from the original README, Phase 3).
 - Community-submitted teardowns.
+- Find a real source for the mandoline's maker (a teardown, a customs/import record, or the factory's catalog) before calling it a twin.
 - More categories after cars and air fryers. Electronics get the most out of FCC filings.
 - Tagline options:
   - "See what's shared. Pay for what's different." (current)

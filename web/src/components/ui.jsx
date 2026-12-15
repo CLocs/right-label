@@ -60,6 +60,24 @@ export function FryerDrawing() {
   )
 }
 
+export function MandolineDrawing() {
+  return (
+    <svg viewBox="0 0 120 100" className="h-24 w-auto" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+      <path d="M30 90 L44 16 Q46 10 52 10 H70 Q76 10 78 16 L92 90" />
+      <rect x="50" y="2" width="22" height="20" rx="3" />
+      <path d="M61 22 V34" />
+      <path d="M40 46 H82 M38 56 H84" />
+      <path d="M46 46 L50 56 M56 46 L58 56 M66 46 L66 56 M76 46 L74 56" opacity=".6" />
+      <rect x="24" y="74" width="74" height="16" rx="3" />
+      <circle cx="92" cy="40" r="5" /><circle cx="94" cy="62" r="4" />
+      <path d="M8 94 H112" strokeDasharray="3 4" opacity=".5" />
+    </svg>
+  )
+}
+
+const DRAWINGS = { cars: SuvDrawing, airFryers: FryerDrawing, kitchenTools: MandolineDrawing }
+
 export function Drawing({ kind }) {
-  return kind === 'cars' ? <SuvDrawing /> : <FryerDrawing />
+  const D = DRAWINGS[kind] ?? FryerDrawing
+  return <D />
 }
