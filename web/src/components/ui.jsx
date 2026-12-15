@@ -2,12 +2,19 @@ import { STATUS } from '../data/comparisons.js'
 
 // The mark is a tiny DNA Match chart: a big shared bar (green), a small tuned
 // bar (amber) and a tiny bar of real difference (blue).
-export function LogoMark({ size = 26 }) {
+// One stacked bar, like the DNA Match bar: big shared, small tuned, tiny unique.
+// Unequal 68/23/9 split and a wide, short bar so it never reads as a tricolour flag.
+export function LogoMark({ height = 14 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 28 26" aria-hidden="true">
-      <rect width="28" height="7" rx="2" fill="var(--same)" />
-      <rect y="9.5" width="14" height="7" rx="2" fill="var(--tuned)" />
-      <rect y="19" width="6" height="7" rx="2" fill="var(--unique)" />
+    <svg width={height * 2.6} height={height} viewBox="0 0 39 15" aria-hidden="true">
+      <defs>
+        <clipPath id="rl-logo-clip"><rect width="39" height="15" rx="3" /></clipPath>
+      </defs>
+      <g clipPath="url(#rl-logo-clip)">
+        <rect width="25.5" height="15" fill="var(--same)" />
+        <rect x="26.5" width="8.5" height="15" fill="var(--tuned)" />
+        <rect x="36" width="3" height="15" fill="var(--unique)" />
+      </g>
     </svg>
   )
 }
