@@ -5,8 +5,7 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "right-label"
-# Replace with the id printed by `npx wrangler d1 create right-label`.
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "0c6598d6-12c1-4686-a188-5c78831b0811"
 migrations_dir = "migrations"
 
 [vars]
