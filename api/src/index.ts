@@ -1,8 +1,9 @@
 import { parseProductLink } from "./parseLink.js";
 import { assessClaim, type SourceType } from "./provenance.js";
 import { MAX_URL_LENGTH, pasteAllowed, readJsonCapped } from "./pasteGuard.js";
+import { MAX_ATTEMPTS, processQueue, runResearch, type ResearchEnv } from "./research.js";
 
-export interface Env {
+export interface Env extends ResearchEnv {
   DB: D1Database;
   /** Comma-separated origins allowed to call the API from a browser. */
   ALLOWED_ORIGINS: string;
@@ -101,8 +102,19 @@ async function getProduct(db: D1Database, slug: string) {
   const product = await db.prepare(`SELECT * FROM products WHERE slug = ?`).bind(slug).first<{ id: string }>();
   if (!product) return null;
   const components = (await db.prepare(`SELECT * FROM components WHERE product_id = ? ORDER BY sort`).bind(product.id).all<{ id: string }>()).results;
-  const claims = await claimsFor(db, product.id, components.map((c) => c.id));
-  return { ...product, components, claims };
+  const ids = [product.id, ...components.map((c) => c.id)];
+  const [claims, review] = await Promise.all([
+    claimsFor(db, product.id, components.map((c) => c.id)),
+    db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM review_queue r JOIN claims c ON c.id = r.claim_id
+          WHERE r.status = 'open' AND c.subject_id IN (${ids.map(() => "?").join(",")})`,
+      )
+      .bind(...ids)
+      .first<{ n: number }>(),
+  ]);
+  // Values the reader proposed that could not be matched to the page; they are not shown.
+  return { ...product, components, claims, pending_review: review?.n ?? 0 };
 }
 
 interface TwinLinkRow {
@@ -155,21 +167,35 @@ async function handlePaste(db: D1Database, body: unknown) {
     .first<{ slug: string }>();
   if (hit) return { status: 200, body: { status: "cached", link, product: await getProduct(db, hit.slug) } };
 
-  // Otherwise record the paste; repeat pastes raise its place in the research queue.
+  // Otherwise record the paste. A maker's page (any non-retailer URL) is queued for research;
+  // a retailer listing keeps only its product ID, because we don't scrape retailers.
+  // Repeat pastes raise its place in the queue, and give a failed lookup another try.
   const request = await db
     .prepare(
-      `INSERT INTO link_requests (id, url, retailer, id_kind, id_value) VALUES (?, ?, ?, ?, ?)
+      `INSERT INTO link_requests (id, url, retailer, id_kind, id_value, status) VALUES (?, ?, ?, ?, ?, ?)
        ON CONFLICT (retailer, id_kind, id_value)
-       DO UPDATE SET paste_count = paste_count + 1, last_pasted_at = datetime('now')
-       RETURNING id, status, paste_count`,
+       DO UPDATE SET paste_count = paste_count + 1, last_pasted_at = datetime('now'),
+         status = CASE WHEN status = 'failed' AND attempts < ${MAX_ATTEMPTS} THEN 'queued' ELSE status END
+       RETURNING id, status, paste_count, last_error`,
     )
-    .bind(crypto.randomUUID(), link.url, link.retailer, link.idKind, link.idValue)
-    .first();
+    .bind(crypto.randomUUID(), link.url, link.retailer, link.idKind, link.idValue, link.idKind === "url" ? "queued" : "unsupported")
+    .first<{ id: string; status: string; paste_count: number; last_error: string | null }>();
   return { status: 202, body: { status: "queued", link, request } };
 }
 
+/** A research request's progress, and its product once it is resolved. */
+async function getRequest(db: D1Database, id: string) {
+  const row = await db
+    .prepare(`SELECT r.id, r.url, r.retailer, r.status, r.paste_count, r.last_error, p.slug FROM link_requests r LEFT JOIN products p ON p.id = r.product_id WHERE r.id = ?`)
+    .bind(id)
+    .first<{ id: string; url: string; retailer: string; status: string; paste_count: number; last_error: string | null; slug: string | null }>();
+  if (!row) return null;
+  const { slug, ...request } = row;
+  return { request, product: row.status === "resolved" && slug ? await getProduct(db, slug) : null };
+}
+
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const cors = corsHeaders(req, env);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
 
@@ -202,12 +228,25 @@ export default {
         const read = await readJsonCapped(req);
         if (!read.ok) return json({ error: read.error }, read.status, cors);
         const res = await handlePaste(env.DB, read.body);
-        return json(res.body, res.status, cors);
+        // Research runs after the answer is sent; the site polls GET /api/requests/:id.
+        const queued = "request" in res.body ? res.body.request : null;
+        if (queued?.status === "queued" && env.ANTHROPIC_API_KEY) ctx.waitUntil(runResearch(env, queued.id));
+        return json({ ...res.body, research: Boolean(env.ANTHROPIC_API_KEY) }, res.status, cors);
+      }
+      const reqMatch = pathname.match(/^\/api\/requests\/([0-9a-f-]{36})$/);
+      if (req.method === "GET" && reqMatch) {
+        const found = await getRequest(env.DB, reqMatch[1]);
+        return found ? json(found, 200, cors) : json({ error: "Not found" }, 404, cors);
       }
       return json({ error: "Not found" }, 404, cors);
     } catch (err) {
       console.error(err);
       return json({ error: "Server error" }, 500, cors);
     }
+  },
+
+  /** Cron (wrangler.toml [triggers]): retries research that failed for a passing reason or never finished. */
+  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(processQueue(env));
   },
 } satisfies ExportedHandler<Env>;

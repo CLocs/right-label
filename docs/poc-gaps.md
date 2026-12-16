@@ -18,22 +18,17 @@ The longer design is in [live-prototype-plan.md](live-prototype-plan.md). This f
 
 ### Look up a maker page we have never stored
 
-This is the core gap. The paste box only reads the URL.
+Built: pasting a maker's page fetches it in the background, has Claude Haiku pull out specs and parts with the exact sentence for each, checks every sentence against the page, and shows what holds on Look up. Anything that can't be matched waits in `review_queue` and is never shown. Retailer links still only yield the product id. Details in [api/README.md](../api/README.md#research-paste-a-makers-page).
 
-- Fetch that maker page and store a citation to it.
-- Show the product name and the specs that are on the page, each with the sentence it came from. A value without a quote is not shown.
-- An Amazon, Best Buy, or Walmart link still only yields the product id. Do not scrape the listing.
-- Do not invent a twin from one paste. A comparison waits until a second sourced product is the match.
+Still open here:
 
-A custom domain and a move off GitHub Pages stay behind this.
-
-### Before sharing the link widely
-
-`POST /api/paste` writes to the database with no rate limit or size cap. Add a Cloudflare rate-limiting rule and a URL length cap first.
+- An editor screen to confirm or reject `review_queue` items.
+- Pages that need JavaScript to show their specs, and sites that turn away the reader, fail with a plain message. They need an editor, or a headless browser later.
+- Finding a comparison product for a newly read one (roadmap step 2).
 
 ## Not in this proof of concept
 
-- Searching the web for a maker page from an Amazon link, then extracting specs with a model. The first lookup fetches a maker URL the buyer already pasted.
+- Searching the web for a maker page from an Amazon link. The lookup reads only a maker URL the buyer pasted.
 - Suggesting a twin from one product. A comparison waits for a second sourced product.
 - Retailer APIs (Amazon Creators, Best Buy). A retailer link only yields the product id.
 - A custom domain, sign-in, owner photos, the editor form, R2 snapshots, the nightly re-check, and moving `web/` from GitHub Pages to Cloudflare Pages.

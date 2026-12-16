@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { comparisons, families } from '../data/comparisons.js'
 import { Drawing } from './ui.jsx'
 import { usd, fullName } from '../lib/format.js'
-import { pasteLink, researchMessage } from '../lib/paste.js'
+import { pasteLink, requestMessage, watchRequest } from '../lib/paste.js'
+import ResearchedProduct from './ResearchedProduct.jsx'
 import ExplodedView from './ExplodedView.jsx'
 
 const KEYWORDS = {
@@ -25,6 +26,10 @@ export default function Lookup({ onPick, initialQuery = '' }) {
   const [link, setLink] = useState('')
   const [pending, setPending] = useState(false)
   const [notice, setNotice] = useState(null)
+  const [found, setFound] = useState(null)
+  const [reading, setReading] = useState(false)
+  const stopWatch = useRef(null)
+  useEffect(() => () => stopWatch.current?.(), [])
   const [hovered, setHovered] = useState(null)
   const q = query.trim().toLowerCase()
   const results = useMemo(
@@ -38,8 +43,11 @@ export default function Lookup({ onPick, initialQuery = '' }) {
     e.preventDefault()
     const raw = link.trim()
     if (!raw || pending) return
+    stopWatch.current?.()
     setPending(true)
     setNotice(null)
+    setFound(null)
+    setReading(false)
     const result = await pasteLink(raw)
     setPending(false)
     if (!result.ok) {
@@ -53,10 +61,25 @@ export default function Lookup({ onPick, initialQuery = '' }) {
         onPick(known)
         return
       }
-      setNotice(`${product.brand} ${product.name} is on file, and its comparison is not on this page yet.`)
+      setFound(product)
       return
     }
-    setNotice(researchMessage(result.body.request?.paste_count))
+    const { request, research } = result.body
+    setNotice(requestMessage(request, { research }))
+    if (!research || !request?.id || request.status !== 'queued') return
+    // The Worker reads the page in the background; check back until it is done.
+    setReading(true)
+    stopWatch.current = watchRequest(request.id, (update) => {
+      if (update.product) {
+        setReading(false)
+        setNotice(null)
+        setFound(update.product)
+        return
+      }
+      const settled = update.timedOut || ['failed', 'unsupported'].includes(update.request?.status)
+      if (settled) setReading(false)
+      setNotice(requestMessage(update.request ?? request, { research, timedOut: update.timedOut }))
+    })
   }
 
   return (
@@ -82,7 +105,7 @@ export default function Lookup({ onPick, initialQuery = '' }) {
             value={link}
             onChange={(e) => {
               setLink(e.target.value)
-              if (notice) setNotice(null)
+              if (notice && !reading) setNotice(null)
             }}
             placeholder="https://www.pamperedchef.com/…"
             className="min-h-14 w-full bg-transparent text-lg outline-none placeholder:text-muted"
@@ -96,8 +119,12 @@ export default function Lookup({ onPick, initialQuery = '' }) {
           </button>
         </div>
         {notice && (
-          <p role="status" className="mt-3 text-sm text-ink">{notice}</p>
+          <p role="status" className="mt-3 flex items-center gap-2 text-sm text-ink">
+            {reading && <span aria-hidden="true" className="inline-block size-2 animate-pulse rounded-full bg-ink" />}
+            {notice}
+          </p>
         )}
+        {found && <ResearchedProduct product={found} />}
       </form>
 
       <form
