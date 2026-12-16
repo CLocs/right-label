@@ -9,4 +9,4 @@ database_id = "0c6598d6-12c1-4686-a188-5c78831b0811"
 migrations_dir = "migrations"
 
 [vars]
-ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,https://right-label.pages.dev"
+ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,https://clocs.github.io,https://right-label.pages.dev"
