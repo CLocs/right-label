@@ -9,7 +9,16 @@ A Cloudflare Worker with a D1 database, set up like Textline Nextline's `api/`. 
 | `GET` | `/api/health` | `{ ok: true }` |
 | `GET` | `/api/products?category=` | Product list, optionally for one category (`kitchen-tools`) |
 | `GET` | `/api/products/:slug` | Product, components and published claims. Each claim carries its citations and a confidence `level` (high, medium, low) and `isEstimate`. Claims without a citation are never returned. |
+| `GET` | `/api/compare/:a/:b` | Two products by slug, plus the `twin_links` between them and between their parts (`relation`, a one-line `summary`, and the editor's `same_note` and `different_note`). Links are always reported from `a`'s side. The notes summarise; the evidence is the cited claims on each product and part. |
 | `POST` | `/api/paste` | Body `{ url }`. Reads the retailer and product ID from the link (Amazon ASIN, Best Buy SKU, Walmart item ID, or the page URL). A known product comes back at once as `cached`; an unknown one is queued as a research request, and repeat pastes raise its `paste_count`. |
+
+## Confidence
+
+A claim's level comes from its best citation's source type (see `src/provenance.ts`). A citation counts as **high** only when it saves the exact supporting sentence in `quote`. Without a quote, even a maker's own page is **medium** at most. Two independent publishers raise a claim one step, and a disputed or estimate-only claim is **low**.
+
+## Seed data
+
+`seed/mandolines.sql` is the Pampered Chef Rapid-Prep and Dash Safe Slice pair, with a quote from each maker's page for every spec and part. It clears that pair before inserting it, so it is safe to run again after an edit: `npm run db:seed:remote`. The deploy job applies migrations but does not seed.
 
 ## One-time Cloudflare setup (Colin)
 

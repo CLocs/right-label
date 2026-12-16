@@ -10,7 +10,12 @@ Right Label shows how much two products really have in common under the badge, a
 - **User story flow:** 1 Look up → 2 Compare → 3 Simplify → 4 Recommend. Buyers can reorder, switch off and re-sort the metrics.
 - **Exploded view:** an isometric parts diagram on Look up and Compare, with shared parts in green, tuned parts in amber and unique parts in blue.
 - **Kitchen Tools example:** the Pampered Chef Rapid-Prep Mandoline next to the Dash Safe Slice Mandoline. Every part links to the makers' pages. No source we found shows a shared OEM yet, so each part is marked "Looks alike, unverified": it's a lead to research, not a verdict.
-- **Logo and tagline:** three bars stepping down, like a mini DNA Match chart: a big green bar (shared), a small amber one (tuned) and a tiny blue one (unique), standing for "mostly the same, a little different". It's used in the header and favicon.
+- **Logo and tagline:** one stacked bar like the DNA Match chart: a big green segment (shared), a smaller amber one (tuned) and a small blue one (unique), standing for "mostly the same, a little different". It's used in the header and favicon.
+- **API on Cloudflare:** a Worker with a D1 database of products, claims and citations, live at `right-label-api.dascolin.workers.dev` and deployed on every merge to `main`.
+- **Sources in the UI:** a confidence dot on every spec and part opens its source, and the exact sentence when one is saved. A "Verified specs only" switch hides estimates.
+- **Paste a link:** a known maker page opens its comparison. Any other link is saved for research.
+- **Mandoline pair from the database:** specs, parts and twin notes load from the API, each quoted from the maker's page.
+- **Pull request check:** `ci.yml` builds and tests `web/` and `api/` on every pull request.
 
 ## Next: live prototype
 
@@ -32,7 +37,7 @@ GitHub Pages only serves static files. It can't keep API keys, call Claude or lo
 - Reuse Textline's auth (magic link through Resend plus Google sign-in) and its deploy workflow: one GitHub Actions job runs tests, deploys the Worker and migrations, then Pages.
 - Every branch gets a Pages preview URL, and a staging D1 database takes migrations before production.
 - Merging to `main` deploys production. The branch rule (every change goes through a PR that Colin merges) stays the gate.
-- **Required build check, same as Textline Nextline.** A workflow like Textline's `ci.yml` runs on every pull request: install, test, and build `web/`, and typecheck and test `api/`. That check is required in the branch rules, so a pull request cannot merge while the build is failing. Deploy stays a separate job that runs only after the merge to `main`, like Textline's `deploy.yml`. Right Label's Pages workflow currently builds only on `main`, and the API workflow tests only when `api/` changes, so neither is a merge gate yet. Add this when the paste-a-link proof of concept needs it, not before.
+- **Required build check, same as Textline Nextline.** A workflow like Textline's `ci.yml` runs on every pull request: install, test, and build `web/`, and typecheck and test `api/`. That check is required in the branch rules, so a pull request cannot merge while the build is failing. Deploy stays a separate job that runs only after the merge to `main`, like Textline's `deploy.yml`. This is now `.github/workflows/ci.yml`. Colin marks its `build` check as required in the `main` branch rule.
 - Secrets (the Claude API key, retailer API keys, the Cloudflare API token) live in Worker secrets and GitHub Actions secrets, never in the browser bundle.
 - Retire `pages.yml` once the Cloudflare site is live, or keep GitHub Pages as a public demo of the mockup.
 - Alternatives that were considered: Vercel + Supabase (least auth code, about $45/month, two vendors), GitHub Pages + Supabase (smallest change, but no previews), and a container host such as Fly or Render (most control, most upkeep).

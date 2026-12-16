@@ -32,6 +32,8 @@ export interface CitationInput {
   sourceType: SourceType;
   publisher: string | null;
   url: string;
+  /** The exact supporting sentence. Without it, a citation can't count as high confidence. */
+  quote?: string | null;
 }
 
 export interface Assessment {
@@ -49,8 +51,15 @@ function sourceKey(c: CitationInput): string {
   }
 }
 
+/** A citation's level: its source type's starting level, capped at medium when no quote was saved. */
+function citationLevel(c: CitationInput): number {
+  const start = ORDER.indexOf(STARTING_LEVEL[c.sourceType]);
+  const hasQuote = typeof c.quote === "string" && c.quote.trim() !== "";
+  return hasQuote ? start : Math.min(start, ORDER.indexOf("medium"));
+}
+
 /**
- * A claim's level is its best citation's starting level, raised one step when two or more
+ * A claim's level is its best citation's level (see citationLevel), raised one step when two or more
  * independent publishers back it, and capped at low while any verification disputes it.
  * Returns null for a claim with no citations: such a claim is never shown.
  */
@@ -62,7 +71,7 @@ export function assessClaim(citations: CitationInput[], disputed: boolean): Asse
   const independentSources = new Set(evidence.map(sourceKey)).size;
 
   let best = 0;
-  for (const c of citations) best = Math.max(best, ORDER.indexOf(STARTING_LEVEL[c.sourceType]));
+  for (const c of citations) best = Math.max(best, citationLevel(c));
   if (independentSources >= 2) best = Math.min(best + 1, ORDER.length - 1);
   if (disputed || isEstimate) best = 0;
 

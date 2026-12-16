@@ -46,8 +46,11 @@ function SourcePanel({ id, claim }) {
       <p>{claim.note}</p>
       {claim.sources.length > 0 && (
         <ul className="mt-2 space-y-1">
-          {claim.sources.map((source) => (
-            <li key={source.url}>
+          {claim.sources.map((source, i) => (
+            <li key={`${source.url}-${i}`}>
+              {source.quote && (
+                <blockquote className="mb-0.5 border-l-2 border-line pl-2 text-ink">“{source.quote}”</blockquote>
+              )}
               <a href={source.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">
                 {source.label}
               </a>
@@ -84,8 +87,11 @@ function ComparisonHeader({ a, b, delta, kind, verifiedOnly, panel, setPanel }) 
 }
 
 function ProductCard({ p, side, kind, verifiedOnly, panel, setPanel }) {
-  const claim = productSpecClaim(p)
-  const specs = verifiedOnly && !isVerified(claim) ? [] : p.specs
+  // A spec from the database brings its own claim as a third entry; mockup specs share the product's.
+  const fallback = productSpecClaim(p)
+  const specs = p.specs
+    .map(([k, v, own]) => [k, v, own ?? fallback])
+    .filter(([, , claim]) => !verifiedOnly || isVerified(claim))
   return (
     <article className="flex flex-col rounded-xl border border-line bg-card p-5 sm:p-6">
       <div className="flex items-start justify-between gap-4">
@@ -111,7 +117,7 @@ function ProductCard({ p, side, kind, verifiedOnly, panel, setPanel }) {
         )}
       </p>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 border-t border-line">
-        {specs.map(([k, v]) => {
+        {specs.map(([k, v, claim]) => {
           const key = slug(`${p.brand}-${k}`)
           const open = panel === key
           return (
@@ -192,7 +198,7 @@ const rowId = (name) => 'row-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
 function Breakdown({ components, filter, setFilter, open, toggleRow, setOpen, names, verifiedOnly, setVerifiedOnly, panel, setPanel }) {
   const rows = components.filter((c) => {
-    if (verifiedOnly && !isVerified(componentTextClaim(c))) return false
+    if (verifiedOnly && !isVerified(c.sameClaim ?? componentTextClaim(c))) return false
     return filter === 'all' ? true : filter === 'identical' ? c.status === 'identical' : c.status !== 'identical'
   })
   const allOpen = rows.length > 0 && rows.every((r) => open.has(r.name))
@@ -267,7 +273,7 @@ function Breakdown({ components, filter, setFilter, open, toggleRow, setOpen, na
                     title="What's the same"
                     tone={c.status === 'unverified' ? 'unverified' : 'same'}
                     text={c.same}
-                    claim={componentTextClaim(c)}
+                    claim={c.sameClaim ?? componentTextClaim(c)}
                     panelKey={slug(`same-${c.name}`)}
                     panel={panel}
                     setPanel={setPanel}
@@ -276,13 +282,13 @@ function Breakdown({ components, filter, setFilter, open, toggleRow, setOpen, na
                     title="What's different"
                     tone={c.status === 'identical' ? 'muted' : c.status}
                     text={c.different}
-                    claim={componentTextClaim(c)}
+                    claim={c.differentClaim ?? componentTextClaim(c)}
                     panelKey={slug(`different-${c.name}`)}
                     panel={panel}
                     setPanel={setPanel}
                   />
                   {!verifiedOnly && (
-                    <WeightShare name={c.name} weight={c.weight} panel={panel} setPanel={setPanel} />
+                    <WeightShare name={c.name} weight={c.weight} claim={c.weightClaim} panel={panel} setPanel={setPanel} />
                   )}
                 </div>
               )}
@@ -314,8 +320,7 @@ function Detail({ title, tone, text, claim, panelKey, panel, setPanel }) {
   )
 }
 
-function WeightShare({ name, weight, panel, setPanel }) {
-  const claim = weightClaim()
+function WeightShare({ name, weight, claim = weightClaim(), panel, setPanel }) {
   const panelKey = slug(`weight-${name}`)
   const open = panel === panelKey
   return (

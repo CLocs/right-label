@@ -1,5 +1,5 @@
 // The live Worker. Override with VITE_API_URL for a local `wrangler dev`.
-const API = import.meta.env.VITE_API_URL || 'https://right-label-api.dascolin.workers.dev'
+export const API = import.meta.env.VITE_API_URL || 'https://right-label-api.dascolin.workers.dev'
 
 export async function pasteLink(raw) {
   const url = /^https?:\/\//i.test(raw) ? raw.trim() : `https://${raw.trim()}`

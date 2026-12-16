@@ -4,6 +4,7 @@ import { Logo, TAGLINE } from './components/ui.jsx'
 import { fullName } from './lib/format.js'
 import Lookup from './components/Lookup.jsx'
 import CompareView from './components/Compare.jsx'
+import { useComparison } from './lib/comparisonFromApi.js'
 import Simplify from './components/Simplify.jsx'
 import Recommend from './components/Recommend.jsx'
 
@@ -111,7 +112,7 @@ export default function App() {
         )}
 
         {step === 'lookup' && <Lookup onPick={pick} />}
-        {step === 'compare' && <CompareView key={cat} data={comparisons[cat]} />}
+        {step === 'compare' && <StoredCompare key={cat} cat={cat} />}
         {step === 'simplify' && <Simplify {...shared} />}
         {step === 'recommend' && <Recommend {...shared} sortBy={sortBy} setSortBy={setSortBy} />}
 
@@ -132,5 +133,28 @@ export default function App() {
         </p>
       </main>
     </div>
+  )
+}
+
+// Compare draws stored pairs from the database, with a plain note on where the figures came from.
+function StoredCompare({ cat }) {
+  const { data, source } = useComparison(cat, comparisons[cat])
+  if (source === 'loading') {
+    return <p role="status" className="py-16 text-center text-muted">Loading the sourced comparison…</p>
+  }
+  return (
+    <>
+      {source === 'database' && (
+        <p className="mb-3 text-sm text-muted">
+          Specs and parts below come from the Right Label database. Open any dot to see the maker's own sentence.
+        </p>
+      )}
+      {source === 'fallback' && (
+        <p role="status" className="mb-3 text-sm text-muted">
+          The database did not answer, so this is the saved sample copy of the comparison.
+        </p>
+      )}
+      <CompareView data={data} />
+    </>
   )
 }

@@ -79,7 +79,7 @@ async function claimsFor(db: D1Database, productId: string, componentIds: string
   for (const claim of claims) {
     const citations = cites.results.filter((c) => c.claim_id === claim.id);
     const assessment = assessClaim(
-      citations.map((c) => ({ sourceType: c.source_type, publisher: c.publisher, url: c.url })),
+      citations.map((c) => ({ sourceType: c.source_type, publisher: c.publisher, url: c.url, quote: c.quote })),
       disputed.has(claim.id) || claim.status === "disputed",
     );
     if (!assessment) continue; // Nick's rule: no citation, not shown.
@@ -98,6 +98,43 @@ async function getProduct(db: D1Database, slug: string) {
   const components = (await db.prepare(`SELECT * FROM components WHERE product_id = ? ORDER BY sort`).bind(product.id).all<{ id: string }>()).results;
   const claims = await claimsFor(db, product.id, components.map((c) => c.id));
   return { ...product, components, claims };
+}
+
+interface TwinLinkRow {
+  id: string;
+  subject_kind: "product" | "component";
+  a_id: string;
+  b_id: string;
+  relation: "identical" | "tuned" | "unique" | "unverified";
+  summary: string | null;
+  same_note: string | null;
+  different_note: string | null;
+}
+
+/**
+ * Two products side by side, with the twin links between them and between their parts.
+ * The notes on a link are editor summaries; the evidence is the cited claims on each product and part.
+ */
+async function getComparison(db: D1Database, slugA: string, slugB: string) {
+  const [a, b] = await Promise.all([getProduct(db, slugA), getProduct(db, slugB)]);
+  if (!a || !b) return null;
+  const aIds = [a.id, ...a.components.map((c) => c.id)];
+  const bIds = [b.id, ...b.components.map((c) => c.id)];
+  const marksA = aIds.map(() => "?").join(",");
+  const marksB = bIds.map(() => "?").join(",");
+  const rows = (
+    await db
+      .prepare(
+        `SELECT id, subject_kind, a_id, b_id, relation, summary, same_note, different_note FROM twin_links
+          WHERE (a_id IN (${marksA}) AND b_id IN (${marksB})) OR (a_id IN (${marksB}) AND b_id IN (${marksA}))`,
+      )
+      .bind(...aIds, ...bIds, ...bIds, ...aIds)
+      .all<TwinLinkRow>()
+  ).results;
+  // Report every link from A's side, so a_id is always a part of the first product.
+  const aSet = new Set(aIds);
+  const links = rows.map((r) => (aSet.has(r.a_id) ? r : { ...r, a_id: r.b_id, b_id: r.a_id }));
+  return { products: [a, b], links };
 }
 
 async function handlePaste(db: D1Database, body: unknown) {
@@ -146,6 +183,11 @@ export default {
       if (req.method === "GET" && m) {
         const product = await getProduct(env.DB, m[1]);
         return product ? json(product, 200, cors) : json({ error: "Not found" }, 404, cors);
+      }
+      const pair = pathname.match(/^\/api\/compare\/([a-z0-9-]+)\/([a-z0-9-]+)$/);
+      if (req.method === "GET" && pair) {
+        const comparison = await getComparison(env.DB, pair[1], pair[2]);
+        return comparison ? json(comparison, 200, cors) : json({ error: "Not found" }, 404, cors);
       }
       if (req.method === "POST" && pathname === "/api/paste") {
         const body = await req.json().catch(() => null);
