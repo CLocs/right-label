@@ -7,7 +7,7 @@ import { productSpecClaim, componentTextClaim, weightClaim, isVerified } from '.
 
 const slug = (value) => value.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
-function Dot({ level }) {
+export function Dot({ level }) {
   if (level === 'high') return <span aria-hidden="true" className="inline-block size-2 rounded-full bg-ink" />
   if (level === 'medium') {
     return (
@@ -40,7 +40,7 @@ function ConfidenceMark({ claim, pressed, onToggle, panelId }) {
   )
 }
 
-function SourcePanel({ id, claim }) {
+export function SourcePanel({ id, claim }) {
   return (
     <div id={id} className="mt-2 rounded-lg bg-paper px-3 py-2 text-sm text-muted">
       <p>{claim.note}</p>

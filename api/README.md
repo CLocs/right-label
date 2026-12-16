@@ -10,7 +10,25 @@ A Cloudflare Worker with a D1 database, set up like Textline Nextline's `api/`. 
 | `GET` | `/api/products?category=` | Product list, optionally for one category (`kitchen-tools`) |
 | `GET` | `/api/products/:slug` | Product, components and published claims. Each claim carries its citations and a confidence `level` (high, medium, low) and `isEstimate`. Claims without a citation are never returned. |
 | `GET` | `/api/compare/:a/:b` | Two products by slug, plus the `twin_links` between them and between their parts (`relation`, a one-line `summary`, and the editor's `same_note` and `different_note`). Links are always reported from `a`'s side. The notes summarise; the evidence is the cited claims on each product and part. |
-| `POST` | `/api/paste` | Body `{ url }`. Reads the retailer and product ID from the link (Amazon ASIN, Best Buy SKU, Walmart item ID, or the page URL). A known product comes back at once as `cached`; an unknown one is queued as a research request, and repeat pastes raise its `paste_count`. Limited to 10 pastes a minute per caller IP and 120 a minute overall (429 with `Retry-After`), a 4 KB body (413) and a 2,048-character link (400); see `src/pasteGuard.ts` and `[[ratelimits]]` in `wrangler.toml`. |
+| `POST` | `/api/paste` | Body `{ url }`. Reads the retailer and product ID from the link (Amazon ASIN, Best Buy SKU, Walmart item ID, or the page URL). A known product comes back at once as `cached`. An unknown maker page is queued and read in the background (see Research below); a retailer listing is recorded as `unsupported` and never fetched. Repeat pastes raise `paste_count`, and re-queue a failed lookup. `research` in the answer says whether the reader is switched on. Limited to 10 pastes a minute per caller IP and 120 a minute overall (429 with `Retry-After`), a 4 KB body (413) and a 2,048-character link (400); see `src/pasteGuard.ts` and `[[ratelimits]]` in `wrangler.toml`. |
+
+| `GET` | `/api/requests/:id` | A pasted link's progress: `request.status` is `queued`, `extracting`, `resolved`, `failed` (with a plain-language `last_error`) or `unsupported`. Once resolved, `product` is the same shape as `/api/products/:slug`. The site polls this every 3 seconds. |
+
+`/api/products/:slug` also returns `pending_review`: how many values the reader proposed that could not be matched to the page.
+
+## Research (paste a maker's page)
+
+`src/research.ts`, run with `ctx.waitUntil` right after a paste, so the answer is instant and the site polls `/api/requests/:id`:
+
+1. Fetch the page (10 s timeout, 2 MB cap, HTML only). Retailers (Amazon, Best Buy, Walmart, Target, eBay and others in `canFetch`) are never fetched.
+2. Turn it into visible text (`src/pageText.ts`).
+3. Ask Claude (`EXTRACT_MODEL`, Claude Haiku 5.5) for the product's specs and parts, each with the exact words from the page, as structured JSON (`src/extract.ts`).
+4. Check every quote against the page text, and every number in a value against its quote. A value that passes is saved as a published claim with its quote on the citation. A value that fails is saved as a draft with no quote on the citation, plus a row in `review_queue` saying why (`no_quote`, `quote_not_on_page`, `value_not_in_quote`). Drafts are never returned and can never be high confidence.
+5. The page is a `manufacturer_spec` source only when the model says it is the maker's site **and** the brand is in the hostname; otherwise it is a `retailer_listing` (medium at most).
+
+A cron every 5 minutes (`[triggers]` in `wrangler.toml`) retries lookups that failed for a passing reason or never finished, up to 3 tries each. It is the start of a background worker: later it can re-check stored pages or look for comparison products from the same queue. `EXTRACT_DAILY_LIMIT` (200) caps lookups started per UTC day.
+
+Without the `ANTHROPIC_API_KEY` secret, pastes are only recorded, as before.
 
 ## Confidence
 
@@ -25,7 +43,8 @@ A claim's level comes from its best citation's source type (see `src/provenance.
 1. From `api/`: `npm install`, then `npx wrangler login` and `npx wrangler d1 create right-label`.
 2. Paste the printed `database_id` into `wrangler.toml`.
 3. `npm run db:migrate:remote`, then optionally `npm run db:seed:remote` for the mandoline pair.
-4. In GitHub, Settings > Secrets and variables > Actions, add `CLOUDFLARE_API_TOKEN` (a token with Workers Scripts, D1 and Cloudflare Pages edit rights) and `CLOUDFLARE_ACCOUNT_ID`.
+4. For the page reader: `npx wrangler secret put ANTHROPIC_API_KEY` and paste a key from the Claude Console (or add it in the Cloudflare dashboard under the Worker's Settings > Variables and Secrets, type Secret).
+5. In GitHub, Settings > Secrets and variables > Actions, add `CLOUDFLARE_API_TOKEN` (a token with Workers Scripts, D1 and Cloudflare Pages edit rights) and `CLOUDFLARE_ACCOUNT_ID`.
 
 After that, every merge to `main` that touches `api/` runs the tests, applies migrations and deploys the Worker, and every merge that touches `web/` publishes the site to Cloudflare Pages at `https://right-label.pages.dev` (`.github/workflows/deploy-web.yml`, which creates the Pages project on its first run). Until the secrets exist the deploy jobs skip themselves.
 
@@ -36,11 +55,11 @@ cd api
 npm install
 npm run db:migrate:local
 npm run db:seed:local
-npm run dev          # http://localhost:8787
+npm run dev          # http://localhost:8787 (put ANTHROPIC_API_KEY in .dev.vars to try the page reader)
 npm test             # link parser and confidence rules
 npm run typecheck
 ```
 
 ## Not built yet
 
-Auth (to reuse Textline's magic link and Google sign-in), the extraction pipeline (Queues + Claude), R2 snapshots, the nightly re-check cron, and a custom domain.
+Auth (to reuse Textline's magic link and Google sign-in), an editor screen for `review_queue`, finding comparison products, R2 snapshots, the nightly re-check cron, and a custom domain.
