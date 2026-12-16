@@ -10,7 +10,7 @@ A Cloudflare Worker with a D1 database, set up like Textline Nextline's `api/`. 
 | `GET` | `/api/products?category=` | Product list, optionally for one category (`kitchen-tools`) |
 | `GET` | `/api/products/:slug` | Product, components and published claims. Each claim carries its citations and a confidence `level` (high, medium, low) and `isEstimate`. Claims without a citation are never returned. |
 | `GET` | `/api/compare/:a/:b` | Two products by slug, plus the `twin_links` between them and between their parts (`relation`, a one-line `summary`, and the editor's `same_note` and `different_note`). Links are always reported from `a`'s side. The notes summarise; the evidence is the cited claims on each product and part. |
-| `POST` | `/api/paste` | Body `{ url }`. Reads the retailer and product ID from the link (Amazon ASIN, Best Buy SKU, Walmart item ID, or the page URL). A known product comes back at once as `cached`; an unknown one is queued as a research request, and repeat pastes raise its `paste_count`. |
+| `POST` | `/api/paste` | Body `{ url }`. Reads the retailer and product ID from the link (Amazon ASIN, Best Buy SKU, Walmart item ID, or the page URL). A known product comes back at once as `cached`; an unknown one is queued as a research request, and repeat pastes raise its `paste_count`. Limited to 10 pastes a minute per caller IP and 120 a minute overall (429 with `Retry-After`), a 4 KB body (413) and a 2,048-character link (400); see `src/pasteGuard.ts` and `[[ratelimits]]` in `wrangler.toml`. |
 
 ## Confidence
 
@@ -25,9 +25,9 @@ A claim's level comes from its best citation's source type (see `src/provenance.
 1. From `api/`: `npm install`, then `npx wrangler login` and `npx wrangler d1 create right-label`.
 2. Paste the printed `database_id` into `wrangler.toml`.
 3. `npm run db:migrate:remote`, then optionally `npm run db:seed:remote` for the mandoline pair.
-4. In GitHub, Settings > Secrets and variables > Actions, add `CLOUDFLARE_API_TOKEN` (a token with Workers and D1 edit rights) and `CLOUDFLARE_ACCOUNT_ID`.
+4. In GitHub, Settings > Secrets and variables > Actions, add `CLOUDFLARE_API_TOKEN` (a token with Workers Scripts, D1 and Cloudflare Pages edit rights) and `CLOUDFLARE_ACCOUNT_ID`.
 
-After that, every merge to `main` that touches `api/` runs the tests, applies migrations and deploys the Worker. Until the secrets exist the deploy job skips itself.
+After that, every merge to `main` that touches `api/` runs the tests, applies migrations and deploys the Worker, and every merge that touches `web/` publishes the site to Cloudflare Pages at `https://right-label.pages.dev` (`.github/workflows/deploy-web.yml`, which creates the Pages project on its first run). Until the secrets exist the deploy jobs skip themselves.
 
 ## Local development
 
@@ -43,4 +43,4 @@ npm run typecheck
 
 ## Not built yet
 
-Auth (to reuse Textline's magic link and Google sign-in), the extraction pipeline (Queues + Claude), R2 snapshots, the nightly re-check cron, and moving `web/` from GitHub Pages to Cloudflare Pages.
+Auth (to reuse Textline's magic link and Google sign-in), the extraction pipeline (Queues + Claude), R2 snapshots, the nightly re-check cron, and a custom domain.

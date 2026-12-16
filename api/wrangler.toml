@@ -10,3 +10,22 @@ migrations_dir = "migrations"
 
 [vars]
 ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,https://clocs.github.io,https://right-label.pages.dev"
+
+# Limits on POST /api/paste (src/pasteGuard.ts). Period must be 10 or 60 seconds.
+# Each caller IP: 10 pastes a minute.
+[[ratelimits]]
+name = "PASTE_PER_IP"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60
+
+# Everyone together: 120 pastes a minute, a ceiling on writes to D1.
+[[ratelimits]]
+name = "PASTE_ALL"
+namespace_id = "1002"
+
+  [ratelimits.simple]
+  limit = 120
+  period = 60

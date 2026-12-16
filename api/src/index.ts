@@ -1,10 +1,15 @@
 import { parseProductLink } from "./parseLink.js";
 import { assessClaim, type SourceType } from "./provenance.js";
+import { MAX_URL_LENGTH, pasteAllowed, readJsonCapped } from "./pasteGuard.js";
 
 export interface Env {
   DB: D1Database;
   /** Comma-separated origins allowed to call the API from a browser. */
   ALLOWED_ORIGINS: string;
+  /** Pastes per caller IP (wrangler.toml [[ratelimits]]). */
+  PASTE_PER_IP?: RateLimit;
+  /** Pastes from everyone together, a ceiling on database writes. */
+  PASTE_ALL?: RateLimit;
 }
 
 function corsHeaders(req: Request, env: Env): Record<string, string> {
@@ -139,6 +144,7 @@ async function getComparison(db: D1Database, slugA: string, slugB: string) {
 
 async function handlePaste(db: D1Database, body: unknown) {
   const url = typeof body === "object" && body && "url" in body ? String((body as { url: unknown }).url) : "";
+  if (url.length > MAX_URL_LENGTH) return { status: 400, body: { error: "That link is too long." } };
   const link = parseProductLink(url);
   if (!link) return { status: 400, body: { error: "That doesn't look like a product link." } };
 
@@ -190,8 +196,12 @@ export default {
         return comparison ? json(comparison, 200, cors) : json({ error: "Not found" }, 404, cors);
       }
       if (req.method === "POST" && pathname === "/api/paste") {
-        const body = await req.json().catch(() => null);
-        const res = await handlePaste(env.DB, body);
+        if (!(await pasteAllowed(req, env.PASTE_PER_IP, env.PASTE_ALL))) {
+          return json({ error: "Too many links at once. Wait a minute and try again." }, 429, { ...cors, "Retry-After": "60" });
+        }
+        const read = await readJsonCapped(req);
+        if (!read.ok) return json({ error: read.error }, read.status, cors);
+        const res = await handlePaste(env.DB, read.body);
         return json(res.body, res.status, cors);
       }
       return json({ error: "Not found" }, 404, cors);
