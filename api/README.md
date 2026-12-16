@@ -24,7 +24,7 @@ A Cloudflare Worker with a D1 database, set up like Textline Nextline's `api/`. 
 2. Turn it into visible text (`src/pageText.ts`).
 3. Ask Claude (`EXTRACT_MODEL`, Claude Haiku 5.5) for the product's specs and parts, each with the exact words from the page, as structured JSON (`src/extract.ts`).
 4. Check every quote against the page text, and every number in a value against its quote. A value that passes is saved as a published claim with its quote on the citation. A value that fails is saved as a draft with no quote on the citation, plus a row in `review_queue` saying why (`no_quote`, `quote_not_on_page`, `value_not_in_quote`). Drafts are never returned and can never be high confidence.
-5. The page is a `manufacturer_spec` source only when the model says it is the maker's site **and** the brand is in the hostname; otherwise it is a `retailer_listing` (medium at most).
+5. The page is a `manufacturer_spec` source when the brand is in the hostname and the model doesn't call it a review or blog (makers that sell on their own site count). Otherwise it is a `retailer_listing` (medium at most).
 
 A cron every 5 minutes (`[triggers]` in `wrangler.toml`) retries lookups that failed for a passing reason or never finished, up to 3 tries each. It is the start of a background worker: later it can re-check stored pages or look for comparison products from the same queue. `EXTRACT_DAILY_LIMIT` (200) caps lookups started per UTC day.
 
