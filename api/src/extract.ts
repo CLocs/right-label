@@ -132,11 +132,12 @@ export function checkExtraction(raw: Extraction, pageText: string): { specs: Che
 }
 
 /**
- * Whether the page is the maker's own. The model's word alone is not enough: the brand must also
- * appear in the site's hostname. Anything else counts as a retailer listing (medium at best).
+ * Whether the page is the maker's own: the brand must appear in the site's hostname. The model's
+ * page_kind only rules a page out when it says "other" (a review or blog): makers that sell on their
+ * own site (oxo.com) look like stores to it. Anything else counts as a retailer listing (medium at best).
  */
 export function sourceTypeFor(pageKind: Extraction["page_kind"], brand: string, url: string): "manufacturer_spec" | "retailer_listing" {
-  if (pageKind !== "manufacturer") return "retailer_listing";
+  if (pageKind === "other") return "retailer_listing";
   let host = "";
   try {
     host = new URL(url).hostname.toLowerCase().replace(/[^a-z0-9]/g, "");

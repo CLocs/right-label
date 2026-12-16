@@ -66,11 +66,13 @@ test("checkExtraction publishes checked quotes and sends the rest to review", ()
   assert.deepEqual(out.parts.map((p) => p.review), [null, "quote_not_on_page"]);
 });
 
-test("a page counts as the maker's own only when the brand is in the hostname", () => {
+test("a page counts as the maker's own when the brand is in the hostname, even if it sells there", () => {
   assert.equal(sourceTypeFor("manufacturer", "Dash", "https://bydash.com/products/safe-slice"), "manufacturer_spec");
   assert.equal(sourceTypeFor("manufacturer", "Pampered Chef", "https://www.pamperedchef.com/shop/x"), "manufacturer_spec");
   assert.equal(sourceTypeFor("manufacturer", "Dash", "https://kitchenstore.example/dash-slicer"), "retailer_listing");
-  assert.equal(sourceTypeFor("retailer", "Dash", "https://bydash.com/x"), "retailer_listing");
+  assert.equal(sourceTypeFor("retailer", "OXO", "https://www.oxo.com/v-blade-mandoline-slicer.html"), "manufacturer_spec");
+  assert.equal(sourceTypeFor("retailer", "Dash", "https://kitchenstore.example/dash-slicer"), "retailer_listing");
+  assert.equal(sourceTypeFor("other", "Dash", "https://bydash.com/blog/x"), "retailer_listing");
 });
 
 test("slugify", () => {
