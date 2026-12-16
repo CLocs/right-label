@@ -7,19 +7,17 @@
 --
 -- Safe to run again: it clears this pair first, then inserts it.
 
-UPDATE link_requests SET product_id = NULL, status = 'queued' WHERE product_id IN ('p-pc-rapid-prep', 'p-dash-safe-slice');
-DELETE FROM twin_links WHERE a_id IN (SELECT id FROM components WHERE product_id IN ('p-pc-rapid-prep', 'p-dash-safe-slice'))
-   OR a_id IN ('p-pc-rapid-prep', 'p-dash-safe-slice');
-DELETE FROM citations WHERE claim_id IN (
-  SELECT id FROM claims WHERE subject_id IN ('p-pc-rapid-prep', 'p-dash-safe-slice')
-     OR subject_id IN (SELECT id FROM components WHERE product_id IN ('p-pc-rapid-prep', 'p-dash-safe-slice')));
-DELETE FROM verifications WHERE claim_id IN (
-  SELECT id FROM claims WHERE subject_id IN ('p-pc-rapid-prep', 'p-dash-safe-slice')
-     OR subject_id IN (SELECT id FROM components WHERE product_id IN ('p-pc-rapid-prep', 'p-dash-safe-slice')));
-DELETE FROM claims WHERE subject_id IN ('p-pc-rapid-prep', 'p-dash-safe-slice')
-   OR subject_id IN (SELECT id FROM components WHERE product_id IN ('p-pc-rapid-prep', 'p-dash-safe-slice'));
-DELETE FROM products WHERE id IN ('p-pc-rapid-prep', 'p-dash-safe-slice');
-DELETE FROM sources WHERE id IN ('s-pc', 's-dash', 's-estimate');
+-- The pair is matched by id or by slug, so rows loaded earlier under other ids are cleared too.
+UPDATE link_requests SET product_id = NULL, status = 'queued' WHERE product_id IN (SELECT id FROM products WHERE id IN ('p-pc-rapid-prep', 'p-dash-safe-slice') OR slug IN ('pampered-chef-rapid-prep-mandoline', 'dash-safe-slice-mandoline'));
+DELETE FROM twin_links WHERE a_id IN (SELECT id FROM products WHERE id IN ('p-pc-rapid-prep', 'p-dash-safe-slice') OR slug IN ('pampered-chef-rapid-prep-mandoline', 'dash-safe-slice-mandoline')) OR b_id IN (SELECT id FROM products WHERE id IN ('p-pc-rapid-prep', 'p-dash-safe-slice') OR slug IN ('pampered-chef-rapid-prep-mandoline', 'dash-safe-slice-mandoline')) OR a_id IN (SELECT id FROM components WHERE product_id IN (SELECT id FROM products WHERE id IN ('p-pc-rapid-prep', 'p-dash-safe-slice') OR slug IN ('pampered-chef-rapid-prep-mandoline', 'dash-safe-slice-mandoline'))) OR b_id IN (SELECT id FROM components WHERE product_id IN (SELECT id FROM products WHERE id IN ('p-pc-rapid-prep', 'p-dash-safe-slice') OR slug IN ('pampered-chef-rapid-prep-mandoline', 'dash-safe-slice-mandoline')));
+DELETE FROM citations WHERE claim_id IN (SELECT id FROM claims WHERE subject_id IN (SELECT id FROM products WHERE id IN ('p-pc-rapid-prep', 'p-dash-safe-slice') OR slug IN ('pampered-chef-rapid-prep-mandoline', 'dash-safe-slice-mandoline')) OR subject_id IN (SELECT id FROM components WHERE product_id IN (SELECT id FROM products WHERE id IN ('p-pc-rapid-prep', 'p-dash-safe-slice') OR slug IN ('pampered-chef-rapid-prep-mandoline', 'dash-safe-slice-mandoline'))));
+DELETE FROM verifications WHERE claim_id IN (SELECT id FROM claims WHERE subject_id IN (SELECT id FROM products WHERE id IN ('p-pc-rapid-prep', 'p-dash-safe-slice') OR slug IN ('pampered-chef-rapid-prep-mandoline', 'dash-safe-slice-mandoline')) OR subject_id IN (SELECT id FROM components WHERE product_id IN (SELECT id FROM products WHERE id IN ('p-pc-rapid-prep', 'p-dash-safe-slice') OR slug IN ('pampered-chef-rapid-prep-mandoline', 'dash-safe-slice-mandoline'))));
+DELETE FROM claims WHERE subject_id IN (SELECT id FROM products WHERE id IN ('p-pc-rapid-prep', 'p-dash-safe-slice') OR slug IN ('pampered-chef-rapid-prep-mandoline', 'dash-safe-slice-mandoline')) OR subject_id IN (SELECT id FROM components WHERE product_id IN (SELECT id FROM products WHERE id IN ('p-pc-rapid-prep', 'p-dash-safe-slice') OR slug IN ('pampered-chef-rapid-prep-mandoline', 'dash-safe-slice-mandoline')));
+DELETE FROM components WHERE product_id IN (SELECT id FROM products WHERE id IN ('p-pc-rapid-prep', 'p-dash-safe-slice') OR slug IN ('pampered-chef-rapid-prep-mandoline', 'dash-safe-slice-mandoline'));
+DELETE FROM product_identifiers WHERE product_id IN (SELECT id FROM products WHERE id IN ('p-pc-rapid-prep', 'p-dash-safe-slice') OR slug IN ('pampered-chef-rapid-prep-mandoline', 'dash-safe-slice-mandoline'))
+   OR (kind = 'url' AND value IN ('https://pamperedchef.com/shop/Kitchen+Tools/Food+Prep/Rapid-Prep+Mandoline/100351', 'https://bydash.com/products/safe-slice-mandoline'))
+   OR (kind = 'brand_model' AND value IN ('pampered chef|100351', 'dash|safe slice'));
+DELETE FROM products WHERE id IN ('p-pc-rapid-prep', 'p-dash-safe-slice') OR slug IN ('pampered-chef-rapid-prep-mandoline', 'dash-safe-slice-mandoline');
 
 INSERT INTO products (id, slug, brand, model, name, category, platform) VALUES
   ('p-pc-rapid-prep', 'pampered-chef-rapid-prep-mandoline', 'Pampered Chef', '100351', 'Rapid-Prep Mandoline', 'kitchen-tools', NULL),
@@ -34,7 +32,9 @@ INSERT INTO product_identifiers (product_id, kind, value) VALUES
 INSERT INTO sources (id, url, source_type, title, publisher, retrieved_at) VALUES
   ('s-pc', 'https://www.pamperedchef.com/shop/Kitchen+Tools/Food+Prep/Rapid-Prep+Mandoline/100351', 'manufacturer_spec', 'Rapid-Prep Mandoline', 'Pampered Chef', '2026-12-16'),
   ('s-dash', 'https://bydash.com/products/safe-slice-mandoline', 'manufacturer_spec', 'Safe Slice Mandoline', 'Dash', '2026-12-16'),
-  ('s-estimate', 'https://github.com/CLocs/right-label/blob/main/api/seed/mandolines.sql', 'editor_estimate', 'Editor estimate of each part''s share of the build', 'Right Label', '2026-12-16');
+  ('s-estimate', 'https://github.com/CLocs/right-label/blob/main/api/seed/mandolines.sql', 'editor_estimate', 'Editor estimate of each part''s share of the build', 'Right Label', '2026-12-16')
+ON CONFLICT (id) DO UPDATE SET url = excluded.url, source_type = excluded.source_type, title = excluded.title,
+  publisher = excluded.publisher, retrieved_at = excluded.retrieved_at;
 
 INSERT INTO components (id, product_id, name, weight, sort) VALUES
   ('c-pc-blade', 'p-pc-rapid-prep', 'Blade assembly', 25, 1),
