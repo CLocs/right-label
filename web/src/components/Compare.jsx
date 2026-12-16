@@ -3,6 +3,62 @@ import { useMemo, useState } from 'react'
 import ExplodedView from './ExplodedView.jsx'
 import { Pill, Drawing } from './ui.jsx'
 import { usd, ORDER } from '../lib/format.js'
+import { productSpecClaim, componentTextClaim, weightClaim, isVerified } from '../lib/confidence.js'
+
+const slug = (value) => value.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+
+function Dot({ level }) {
+  if (level === 'high') return <span aria-hidden="true" className="inline-block size-2 rounded-full bg-ink" />
+  if (level === 'medium') {
+    return (
+      <span
+        aria-hidden="true"
+        className="inline-block size-2 rounded-full ring-1 ring-ink"
+        style={{ background: 'linear-gradient(90deg, var(--ink) 50%, transparent 50%)' }}
+      />
+    )
+  }
+  return <span aria-hidden="true" className="inline-block size-2 rounded-full ring-1 ring-ink" />
+}
+
+function ConfidenceMark({ claim, pressed, onToggle, panelId }) {
+  const name = claim.isEstimate ? 'Estimate, low confidence. Show the source.' : `${claim.level} confidence. Show the source.`
+  return (
+    <button
+      type="button"
+      aria-expanded={pressed}
+      aria-controls={panelId}
+      aria-label={name}
+      onClick={onToggle}
+      className="inline-flex items-center gap-1 rounded align-baseline focus-visible:outline-2 focus-visible:outline-ink"
+    >
+      <Dot level={claim.level} />
+      {claim.isEstimate && (
+        <span className="font-mono text-[10px] font-medium uppercase tracking-wide text-muted not-italic">Estimate</span>
+      )}
+    </button>
+  )
+}
+
+function SourcePanel({ id, claim }) {
+  return (
+    <div id={id} className="mt-2 rounded-lg bg-paper px-3 py-2 text-sm text-muted">
+      <p>{claim.note}</p>
+      {claim.sources.length > 0 && (
+        <ul className="mt-2 space-y-1">
+          {claim.sources.map((source) => (
+            <li key={source.url}>
+              <a href={source.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">
+                {source.label}
+              </a>
+              <span> · {source.typeLabel}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
 
 const FILTERS = [
   { id: 'all', label: 'All' },
@@ -10,24 +66,26 @@ const FILTERS = [
   { id: 'different', label: 'Differences only' },
 ]
 
-function ComparisonHeader({ a, b, delta, kind }) {
+function ComparisonHeader({ a, b, delta, kind, verifiedOnly, panel, setPanel }) {
   return (
     <section aria-label="Products compared" className="pt-2">
       <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-        <ProductCard p={a} side="A" kind={kind} />
+        <ProductCard p={a} side="A" kind={kind} verifiedOnly={verifiedOnly} panel={panel} setPanel={setPanel} />
         <div className="flex items-center justify-center md:px-2">
           <div className="rounded-2xl bg-ink px-6 py-4 text-center text-paper shadow-sm">
             <div className="text-xs font-medium opacity-70">Price delta</div>
             <div className="font-mono text-3xl font-semibold tracking-tight sm:text-4xl">{usd(delta)}</div>
           </div>
         </div>
-        <ProductCard p={b} side="B" kind={kind} />
+        <ProductCard p={b} side="B" kind={kind} verifiedOnly={verifiedOnly} panel={panel} setPanel={setPanel} />
       </div>
     </section>
   )
 }
 
-function ProductCard({ p, side, kind }) {
+function ProductCard({ p, side, kind, verifiedOnly, panel, setPanel }) {
+  const claim = productSpecClaim(p)
+  const specs = verifiedOnly && !isVerified(claim) ? [] : p.specs
   return (
     <article className="flex flex-col rounded-xl border border-line bg-card p-5 sm:p-6">
       <div className="flex items-start justify-between gap-4">
@@ -53,13 +111,24 @@ function ProductCard({ p, side, kind }) {
         )}
       </p>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 border-t border-line">
-        {p.specs.map(([k, v]) => (
-          <div key={k} className="border-b border-line py-2">
-            <dt className="text-xs text-muted">{k}</dt>
-            <dd className="font-mono text-sm">{v}</dd>
-          </div>
-        ))}
+        {specs.map(([k, v]) => {
+          const key = slug(`${p.brand}-${k}`)
+          const open = panel === key
+          return (
+            <div key={k} className={open ? 'col-span-2 border-b border-line py-2' : 'border-b border-line py-2'}>
+              <dt className="flex items-center justify-between gap-2 text-xs text-muted">
+                <span>{k}</span>
+                <ConfidenceMark claim={claim} pressed={open} panelId={`source-${key}`} onToggle={() => setPanel(open ? null : key)} />
+              </dt>
+              <dd className={`font-mono text-sm ${claim.isEstimate ? 'italic' : ''}`}>{v}</dd>
+              {open && <SourcePanel id={`source-${key}`} claim={claim} />}
+            </div>
+          )
+        })}
       </dl>
+      {specs.length === 0 && (
+        <p className="mt-3 text-sm italic text-muted">No verified specs yet. These figures are an editor estimate.</p>
+      )}
     </article>
   )
 }
@@ -121,10 +190,11 @@ function DnaMatch({ shared, totals, components, takeaway, onSegment }) {
 
 const rowId = (name) => 'row-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
-function Breakdown({ components, filter, setFilter, open, toggleRow, setOpen, names }) {
-  const rows = components.filter((c) =>
-    filter === 'all' ? true : filter === 'identical' ? c.status === 'identical' : c.status !== 'identical',
-  )
+function Breakdown({ components, filter, setFilter, open, toggleRow, setOpen, names, verifiedOnly, setVerifiedOnly, panel, setPanel }) {
+  const rows = components.filter((c) => {
+    if (verifiedOnly && !isVerified(componentTextClaim(c))) return false
+    return filter === 'all' ? true : filter === 'identical' ? c.status === 'identical' : c.status !== 'identical'
+  })
   const allOpen = rows.length > 0 && rows.every((r) => open.has(r.name))
 
   return (
@@ -152,6 +222,15 @@ function Breakdown({ components, filter, setFilter, open, toggleRow, setOpen, na
               </button>
             ))}
           </div>
+          <label className="flex min-h-11 items-center gap-2 px-1 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={verifiedOnly}
+              onChange={(e) => setVerifiedOnly(e.target.checked)}
+              className="size-4 accent-ink"
+            />
+            Verified specs only
+          </label>
           <button
             onClick={() => setOpen(allOpen ? new Set() : new Set(rows.map((r) => r.name)))}
             className="min-h-11 rounded-lg px-3 text-sm font-medium text-muted underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-ink"
@@ -176,51 +255,77 @@ function Breakdown({ components, filter, setFilter, open, toggleRow, setOpen, na
                   <Pill status={c.status} />
                 </span>
                 <span className="col-span-2 truncate font-mono text-xs text-muted sm:col-span-1 xl:hidden">{c.part}</span>
-                <span className="hidden text-right font-mono text-sm text-muted sm:block">{c.weight}%</span>
+                <span className="hidden text-right font-mono text-sm italic text-muted sm:block">
+                  {verifiedOnly ? 'est.' : `${c.weight}%`}
+                </span>
                 <Chevron open={isOpen} />
               </button>
               {isOpen && <p className="-mt-2 hidden pb-3 font-mono text-xs text-muted xl:block">{c.part}</p>}
               {isOpen && (
                 <div className="grid gap-3 pb-5 sm:grid-cols-2">
-                  <Detail title="What's the same" tone={c.status === 'unverified' ? 'unverified' : 'same'} text={c.same} />
-                  <Detail title="What's different" tone={c.status === 'identical' ? 'muted' : c.status} text={c.different} />
-                  <Sources list={c.sources} />
+                  <Detail
+                    title="What's the same"
+                    tone={c.status === 'unverified' ? 'unverified' : 'same'}
+                    text={c.same}
+                    claim={componentTextClaim(c)}
+                    panelKey={slug(`same-${c.name}`)}
+                    panel={panel}
+                    setPanel={setPanel}
+                  />
+                  <Detail
+                    title="What's different"
+                    tone={c.status === 'identical' ? 'muted' : c.status}
+                    text={c.different}
+                    claim={componentTextClaim(c)}
+                    panelKey={slug(`different-${c.name}`)}
+                    panel={panel}
+                    setPanel={setPanel}
+                  />
+                  {!verifiedOnly && (
+                    <WeightShare name={c.name} weight={c.weight} panel={panel} setPanel={setPanel} />
+                  )}
                 </div>
               )}
             </li>
           )
         })}
-        {rows.length === 0 && <li className="py-8 text-center text-muted">No components match this filter.</li>}
+        {rows.length === 0 && (
+          <li className="py-8 text-center text-muted">
+            {verifiedOnly ? 'No verified parts yet. What is on file for this pair is an editor estimate.' : 'No components match this filter.'}
+          </li>
+        )}
       </ul>
     </section>
   )
 }
 
-// Nick's rule: every claim shows where it came from, or says plainly that it has no source yet.
-function Sources({ list }) {
+function Detail({ title, tone, text, claim, panelKey, panel, setPanel }) {
+  const border = { same: 'border-same', tuned: 'border-tuned', unique: 'border-unique', unverified: 'border-muted', muted: 'border-line' }[tone]
+  const open = panel === panelKey
   return (
-    <p className="text-sm text-muted sm:col-span-2">
-      <span className="font-semibold">Sources: </span>
-      {list?.length
-        ? list.map(([label, url], i) => (
-            <span key={url}>
-              {i > 0 && ' · '}
-              <a href={url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">
-                {label}
-              </a>
-            </span>
-          ))
-        : 'none yet (sample data, editor estimate)'}
-    </p>
+    <div className={`rounded-lg border-l-4 ${border} bg-card p-4`}>
+      <div className="flex items-center justify-between gap-3">
+        <div className="text-xs font-semibold text-muted">{title}</div>
+        <ConfidenceMark claim={claim} pressed={open} panelId={`source-${panelKey}`} onToggle={() => setPanel(open ? null : panelKey)} />
+      </div>
+      <p className={`mt-1 text-[15px] leading-relaxed ${claim.isEstimate ? 'italic' : ''}`}>{text}</p>
+      {open && <SourcePanel id={`source-${panelKey}`} claim={claim} />}
+    </div>
   )
 }
 
-function Detail({ title, tone, text }) {
-  const border = { same: 'border-same', tuned: 'border-tuned', unique: 'border-unique', unverified: 'border-muted', muted: 'border-line' }[tone]
+function WeightShare({ name, weight, panel, setPanel }) {
+  const claim = weightClaim()
+  const panelKey = slug(`weight-${name}`)
+  const open = panel === panelKey
   return (
-    <div className={`rounded-lg border-l-4 ${border} bg-card p-4`}>
-      <div className="text-xs font-semibold text-muted">{title}</div>
-      <p className="mt-1 text-[15px] leading-relaxed">{text}</p>
+    <div className="rounded-lg border border-line bg-card p-4 sm:col-span-2">
+      <div className="flex items-center justify-between gap-3">
+        <div className="text-xs font-semibold text-muted">Share of the build</div>
+        <ConfidenceMark claim={claim} pressed={open} panelId={`source-${panelKey}`} onToggle={() => setPanel(open ? null : panelKey)} />
+      </div>
+      <p className="mt-1 font-mono text-sm italic">{weight}%</p>
+      {open && <SourcePanel id={`source-${panelKey}`} claim={claim} />}
     </div>
   )
 }
@@ -314,6 +419,8 @@ function Tradeoffs({ data, delta, pricier, cheaper }) {
 export default function CompareView({ data }) {
   const [filter, setFilter] = useState('all')
   const [open, setOpen] = useState(() => new Set())
+  const [verifiedOnly, setVerifiedOnly] = useState(false)
+  const [panel, setPanel] = useState(null)
 
   const [a, b] = data.products
   const delta = Math.abs(b.price - a.price)
@@ -344,7 +451,7 @@ export default function CompareView({ data }) {
 
   return (
     <>
-      <ComparisonHeader a={a} b={b} delta={delta} kind={data.id} />
+      <ComparisonHeader a={a} b={b} delta={delta} kind={data.id} verifiedOnly={verifiedOnly} panel={panel} setPanel={setPanel} />
       <DnaMatch shared={shared} totals={totals} components={data.components} takeaway={data.takeaway} onSegment={revealRow} />
       <div className="mt-12 grid items-start gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div className="xl:sticky xl:top-24">
@@ -359,6 +466,10 @@ export default function CompareView({ data }) {
           toggleRow={toggleRow}
           setOpen={setOpen}
           names={[a.brand, b.brand]}
+          verifiedOnly={verifiedOnly}
+          setVerifiedOnly={setVerifiedOnly}
+          panel={panel}
+          setPanel={setPanel}
         />
       </div>
       <Tradeoffs data={data} delta={delta} pricier={pricier} cheaper={pricier === a ? b : a} />
