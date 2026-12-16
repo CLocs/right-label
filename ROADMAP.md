@@ -16,6 +16,14 @@ Right Label shows how much two products really have in common under the badge, a
 
 The mockup's data is hand-written placeholder data. The live prototype needs a real backend, real sources, and a way to add products.
 
+Looking a product up is the core of that prototype. A custom domain, and moving the site from GitHub Pages to Cloudflare Pages, wait until lookup is useful. They would not make a pasted link return a product. The public mockup is already at [clocs.github.io/right-label](https://clocs.github.io/right-label/), and the API is already at `right-label-api.dascolin.workers.dev`. A name such as `rightlabel.com` is for later, when there is something to hand to someone.
+
+**Right now**
+
+1. Paste box on Look up. A maker page we already stored (the Pampered Chef or Dash mandoline) opens that comparison. Any other link is saved and the page says it is being researched. Nothing is fetched yet.
+2. Look up a maker page we have never stored. The Worker fetches that page, keeps the citation, and shows the product name and the specs that are actually on the page. An Amazon, Best Buy, or Walmart link still only yields the product id. We do not scrape the listing.
+3. A comparison appears when a second sourced product is the match. The first paste does not invent a twin.
+
 ### 1. Hosting, build and deploy
 
 GitHub Pages only serves static files. It can't keep API keys, call Claude or look up product links, so the live site needs a backend.
