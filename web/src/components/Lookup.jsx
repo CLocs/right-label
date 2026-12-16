@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { comparisons, families } from '../data/comparisons.js'
 import { Drawing } from './ui.jsx'
 import { usd, fullName } from '../lib/format.js'
+import { pasteLink, researchMessage } from '../lib/paste.js'
 import ExplodedView from './ExplodedView.jsx'
 
 const KEYWORDS = {
@@ -21,6 +22,9 @@ const catalog = Object.entries(families).flatMap(([cat, list]) =>
 
 export default function Lookup({ onPick, initialQuery = '' }) {
   const [query, setQuery] = useState(initialQuery)
+  const [link, setLink] = useState('')
+  const [pending, setPending] = useState(false)
+  const [notice, setNotice] = useState(null)
   const [hovered, setHovered] = useState(null)
   const q = query.trim().toLowerCase()
   const results = useMemo(
@@ -29,6 +33,31 @@ export default function Lookup({ onPick, initialQuery = '' }) {
   )
   const preview = hovered ?? results[0] ?? catalog[0]
   const pair = comparisons[preview.cat]
+
+  const submitPaste = async (e) => {
+    e.preventDefault()
+    const raw = link.trim()
+    if (!raw || pending) return
+    setPending(true)
+    setNotice(null)
+    const result = await pasteLink(raw)
+    setPending(false)
+    if (!result.ok) {
+      setNotice(result.error)
+      return
+    }
+    if (result.body.status === 'cached') {
+      const product = result.body.product
+      const known = catalog.find((p) => p.brand === product.brand && p.name === product.name)
+      if (known) {
+        onPick(known)
+        return
+      }
+      setNotice(`${product.brand} ${product.name} is on file, and its comparison is not on this page yet.`)
+      return
+    }
+    setNotice(researchMessage(result.body.request?.paste_count))
+  }
 
   return (
     <section aria-labelledby="lookup" className="pt-4 sm:pt-8">
@@ -41,15 +70,45 @@ export default function Lookup({ onPick, initialQuery = '' }) {
         Search a product and we'll find its mechanical twins: the models built on the same platform, in the same factory.
       </p>
 
+      <form className="mt-8" onSubmit={submitPaste}>
+        <label htmlFor="paste" className="text-sm font-semibold">Paste a product link</label>
+        <div className="mt-2 flex items-center gap-3 rounded-xl border-2 border-ink bg-card px-4 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink">
+          <input
+            id="paste"
+            type="text"
+            inputMode="url"
+            autoComplete="off"
+            spellCheck="false"
+            value={link}
+            onChange={(e) => {
+              setLink(e.target.value)
+              if (notice) setNotice(null)
+            }}
+            placeholder="https://www.pamperedchef.com/…"
+            className="min-h-14 w-full bg-transparent text-lg outline-none placeholder:text-muted"
+          />
+          <button
+            type="submit"
+            disabled={pending || !link.trim()}
+            className="min-h-10 flex-none whitespace-nowrap rounded-lg bg-ink px-4 text-sm font-semibold text-paper disabled:opacity-50"
+          >
+            {pending ? 'Looking…' : 'Look it up'}
+          </button>
+        </div>
+        {notice && (
+          <p role="status" className="mt-3 text-sm text-ink">{notice}</p>
+        )}
+      </form>
+
       <form
         role="search"
-        className="mt-8"
+        className="mt-6"
         onSubmit={(e) => {
           e.preventDefault()
           if (results[0]) onPick(results[0])
         }}
       >
-        <label htmlFor="q" className="sr-only">Product name</label>
+        <label htmlFor="q" className="mb-2 block text-sm font-semibold">Or search by name</label>
         <div className="flex items-center gap-3 rounded-xl border-2 border-ink bg-card px-4 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink">
           <svg viewBox="0 0 20 20" className="size-5 flex-none text-muted" aria-hidden="true">
             <circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" strokeWidth="2" />
