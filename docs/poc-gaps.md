@@ -12,7 +12,7 @@ The longer design is in [live-prototype-plan.md](live-prototype-plan.md). This f
 - **The mandoline comparison is drawn from the database** (`GET /api/compare/:a/:b`). Every spec and part cites the maker's page with the exact sentence, and the source panel shows that sentence. Prices have no saved quote, so they show as medium. Shares of the build are editor estimates. Cars and air fryers stay on the mockup until they are seeded the same way.
 - A maker page without a saved quote is capped at medium confidence, in the API and in the mockup.
 - Every pull request runs `.github/workflows/ci.yml` (web lint and build, API typecheck and tests). Colin marks its `build` check as required in the branch rule.
-- The Worker is deployed at `https://right-label-api.dascolin.workers.dev`. The public mockup is at [clocs.github.io/right-label](https://clocs.github.io/right-label/). There is no custom domain yet, and that wait is deliberate.
+- The Worker is deployed at `https://right-label-api.dascolin.workers.dev`. The site deploys to Cloudflare Pages at [right-label.pages.dev](https://right-label.pages.dev/) on each merge to main, and the older GitHub Pages copy at [clocs.github.io/right-label](https://clocs.github.io/right-label/) still updates too. There is no custom domain yet, and that wait is deliberate.
 
 ## Build next
 
