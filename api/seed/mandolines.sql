@@ -19,9 +19,9 @@ DELETE FROM product_identifiers WHERE product_id IN (SELECT id FROM products WHE
    OR (kind = 'brand_model' AND value IN ('pampered chef|100351', 'dash|safe slice'));
 DELETE FROM products WHERE id IN ('p-pc-rapid-prep', 'p-dash-safe-slice') OR slug IN ('pampered-chef-rapid-prep-mandoline', 'dash-safe-slice-mandoline');
 
-INSERT INTO products (id, slug, brand, model, name, category, platform) VALUES
-  ('p-pc-rapid-prep', 'pampered-chef-rapid-prep-mandoline', 'Pampered Chef', '100351', 'Rapid-Prep Mandoline', 'kitchen-tools', NULL),
-  ('p-dash-safe-slice', 'dash-safe-slice-mandoline', 'Dash', 'Safe Slice', 'Safe Slice Mandoline', 'kitchen-tools', NULL);
+INSERT INTO products (id, slug, brand, model, name, category, platform, product_type) VALUES
+  ('p-pc-rapid-prep', 'pampered-chef-rapid-prep-mandoline', 'Pampered Chef', '100351', 'Rapid-Prep Mandoline', 'kitchen-tools', NULL, 'mandoline slicer'),
+  ('p-dash-safe-slice', 'dash-safe-slice-mandoline', 'Dash', 'Safe Slice', 'Safe Slice Mandoline', 'kitchen-tools', NULL, 'mandoline slicer');
 
 INSERT INTO product_identifiers (product_id, kind, value) VALUES
   ('p-pc-rapid-prep', 'url', 'https://pamperedchef.com/shop/Kitchen+Tools/Food+Prep/Rapid-Prep+Mandoline/100351'),

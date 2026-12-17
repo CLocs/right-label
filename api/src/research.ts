@@ -8,6 +8,7 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import { CATEGORIES, EXTRACTION_SCHEMA, EXTRACTION_SYSTEM, canFetch, checkExtraction, slugify, sourceTypeFor, type Extraction } from "./extract.ts";
+import { queueSearch, rankProduct } from "./match.ts";
 import { htmlToText } from "./pageText.ts";
 
 export interface ResearchEnv {
@@ -149,8 +150,16 @@ async function save(env: ResearchEnv, request: { id: string; url: string; id_val
   const category = (CATEGORIES as readonly string[]).includes(raw.category) ? raw.category : "other";
   stmts.push(
     db
-      .prepare(`INSERT INTO products (id, slug, brand, model, name, category) VALUES (?, ?, ?, ?, ?, ?)`)
-      .bind(productId, slug, raw.brand.trim().slice(0, 80) || "Unknown", (raw.model || raw.name).trim().slice(0, 120), (raw.name || raw.model).trim().slice(0, 160), category),
+      .prepare(`INSERT INTO products (id, slug, brand, model, name, category, product_type) VALUES (?, ?, ?, ?, ?, ?, ?)`)
+      .bind(
+        productId,
+        slug,
+        raw.brand.trim().slice(0, 80) || "Unknown",
+        (raw.model || raw.name).trim().slice(0, 120),
+        (raw.name || raw.model).trim().slice(0, 160),
+        category,
+        typeof raw.product_type === "string" && raw.product_type.trim() ? raw.product_type.trim().toLowerCase().slice(0, 60) : null,
+      ),
     db.prepare(`INSERT OR IGNORE INTO product_identifiers (product_id, kind, value) VALUES (?, 'url', ?)`).bind(productId, request.id_value),
   );
 
@@ -192,6 +201,20 @@ async function save(env: ResearchEnv, request: { id: string; url: string; id_val
   return productId;
 }
 
+/**
+ * Step 2: rank the new product against its category, and for a buyer's paste, queue a search for
+ * look-alikes (the cron runs it). Pages a search found never start a search of their own.
+ * A failure here leaves the product saved; the next save in the category ranks it again.
+ */
+async function afterSave(env: ResearchEnv, productId: string, origin: "paste" | "search"): Promise<void> {
+  try {
+    if (origin === "paste") await queueSearch(env.DB, productId);
+    await rankProduct(env.DB, productId);
+  } catch (err) {
+    console.error("ranking failed", err);
+  }
+}
+
 async function startedToday(db: D1Database): Promise<number> {
   const row = await db.prepare(`SELECT COUNT(*) AS n FROM link_requests WHERE started_at >= date('now')`).first<{ n: number }>();
   return row?.n ?? 0;
@@ -211,10 +234,10 @@ export async function runResearch(env: ResearchEnv, requestId: string): Promise<
       `UPDATE link_requests SET status = 'extracting', attempts = attempts + 1, started_at = datetime('now'), last_error = NULL
         WHERE id = ? AND id_kind = 'url' AND attempts < ?
           AND (status = 'queued' OR (status = 'extracting' AND started_at < datetime('now', '-5 minutes')))
-        RETURNING id, url, id_value, attempts`,
+        RETURNING id, url, id_value, attempts, origin`,
     )
     .bind(requestId, MAX_ATTEMPTS)
-    .first<{ id: string; url: string; id_value: string; attempts: number }>();
+    .first<{ id: string; url: string; id_value: string; attempts: number; origin: "paste" | "search" }>();
   if (!request) return;
 
   try {
@@ -238,7 +261,8 @@ export async function runResearch(env: ResearchEnv, requestId: string): Promise<
 
     const raw = await extract(env, finalUrl, title, text);
     if (!raw.is_product_page) throw new ResearchError("That page does not look like a single product.", false);
-    await save(env, request, finalUrl, text, raw);
+    const productId = await save(env, request, finalUrl, text, raw);
+    await afterSave(env, productId, request.origin);
   } catch (err) {
     const known = err instanceof ResearchError;
     if (!known) console.error("research failed", err);
@@ -252,7 +276,7 @@ export async function runResearch(env: ResearchEnv, requestId: string): Promise<
 }
 
 /** Cron: work through waiting requests, most-pasted first. A few per run keeps each run short. */
-export async function processQueue(env: ResearchEnv, max = 3): Promise<void> {
+export async function processQueue(env: ResearchEnv, max = 4): Promise<void> {
   if (!env.ANTHROPIC_API_KEY) return;
   const rows = (
     await env.DB
@@ -260,7 +284,7 @@ export async function processQueue(env: ResearchEnv, max = 3): Promise<void> {
         `SELECT id FROM link_requests
           WHERE id_kind = 'url' AND attempts < ?
             AND (status = 'queued' OR (status = 'extracting' AND started_at < datetime('now', '-5 minutes')))
-          ORDER BY paste_count DESC, first_pasted_at
+          ORDER BY origin = 'paste' DESC, paste_count DESC, first_pasted_at
           LIMIT ?`,
       )
       .bind(MAX_ATTEMPTS, max)

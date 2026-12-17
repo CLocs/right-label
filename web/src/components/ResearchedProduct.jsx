@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Dot, SourcePanel } from './Compare.jsx'
 import { claimFromApi } from '../lib/confidence.js'
+import Lookalikes from './Lookalikes.jsx'
 
 const LEVEL_WORD = { high: 'High confidence', medium: 'Medium confidence', low: 'Low confidence' }
 
@@ -39,7 +40,7 @@ function SpecRow({ claim, id }) {
 }
 
 // A product read from a pasted page: every value shown carries the sentence it came from.
-export default function ResearchedProduct({ product }) {
+export default function ResearchedProduct({ product, onOpen }) {
   const own = product.claims.filter((c) => c.subject_kind === 'product')
   const parts = product.components
     .map((part) => ({ part, claims: product.claims.filter((c) => c.subject_id === part.id) }))
@@ -100,10 +101,13 @@ export default function ResearchedProduct({ product }) {
         </>
       )}
 
-      <p className="mt-5 text-sm text-muted">
-        {pending > 0 && `${pending} more value${pending === 1 ? '' : 's'} could not be matched to the page and wait for an editor. `}
-        No comparison yet: a twin is shown only once a second product is sourced the same way.
-      </p>
+      {pending > 0 && (
+        <p className="mt-5 text-sm text-muted">
+          {pending} more value{pending === 1 ? '' : 's'} could not be matched to the page and wait{pending === 1 ? 's' : ''} for an editor.
+        </p>
+      )}
+
+      <Lookalikes key={product.slug} product={product} onOpen={onOpen} />
     </article>
   )
 }

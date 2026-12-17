@@ -15,6 +15,7 @@ Right Label shows how much two products really have in common under the badge, a
 - **Sources in the UI:** a confidence dot on every spec and part opens its source, and the exact sentence when one is saved. A "Verified specs only" switch hides estimates.
 - **Paste a link:** a known maker page opens its comparison. Any other link is saved for research.
 - **Mandoline pair from the database:** specs, parts and twin notes load from the API, each quoted from the maker's page.
+- **Look-alikes (step 2):** a pasted product gets a background search for close matches. Claude's web search proposes maker pages, each is read and quote-checked like a paste, and products of the same kind are ranked by how many specs and parts both pages state the same way. They show on Look up as "Looks alike, unverified", with both quotes for every match.
 - **Pull request check:** `ci.yml` builds and tests `web/` and `api/` on every pull request.
 
 ## Next: live prototype
