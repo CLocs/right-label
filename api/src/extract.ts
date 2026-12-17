@@ -26,6 +26,8 @@ export interface Extraction {
   brand: string;
   model: string;
   name: string;
+  /** The generic kind of product, e.g. "mandoline slicer". Look-alikes are only of the same kind. */
+  product_type: string;
   category: Category;
   specs: ExtractedSpec[];
   parts: ExtractedPart[];
@@ -52,6 +54,7 @@ export const EXTRACTION_SCHEMA = {
     brand: { type: "string" },
     model: { type: "string", description: "Model name or number as the page gives it" },
     name: { type: "string", description: "Short product name without the brand, e.g. 'Safe Slice Mandoline'" },
+    product_type: { type: "string", description: "The generic kind of product in 1-3 lower-case words, ending in its head noun, e.g. 'mandoline slicer', 'air fryer', 'chef knife'" },
     category: { type: "string", enum: [...CATEGORIES] },
     specs: { type: "array", items: spec, description: "Specifications of the whole product" },
     parts: {
@@ -69,7 +72,7 @@ export const EXTRACTION_SCHEMA = {
       },
     },
   },
-  required: ["is_product_page", "page_kind", "brand", "model", "name", "category", "specs", "parts"],
+  required: ["is_product_page", "page_kind", "brand", "model", "name", "product_type", "category", "specs", "parts"],
   additionalProperties: false,
 } as const;
 
@@ -80,6 +83,7 @@ Rules:
 - If a value is implied but no words on the page state it, leave it out.
 - Prefer concrete, comparable specs: materials, dimensions, weight, capacity, power, settings, included parts, warranty, country of manufacture, safety features, dishwasher safety.
 - Leave out prices, shipping, reviews, ratings and marketing slogans.
+- Use these attribute names where they fit, so products can be compared: material, blade_material, body_material, dimensions, length, width, height, weight, capacity, power, voltage, thickness_settings, number_of_blades, dishwasher_safe, bpa_free, warranty, country_of_origin, color.
 - Keep at most 30 specs and 12 parts.`;
 
 export type ReviewReason = "no_quote" | "quote_not_on_page" | "value_not_in_quote";

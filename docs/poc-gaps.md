@@ -24,11 +24,12 @@ Still open here:
 
 - An editor screen to confirm or reject `review_queue` items.
 - Pages that need JavaScript to show their specs, and sites that turn away the reader, fail with a plain message. They need an editor, or a headless browser later.
-- Finding a comparison product for a newly read one (roadmap step 2).
+- Built (roadmap step 2): a pasted product gets a look-alike search. Claude web search proposes maker pages, the same reader quote-checks each one, and code ranks products of the same kind by the specs and parts both pages state the same way. Look up lists them as "Looks alike, unverified" with both quotes for every match. Details in [api/README.md](../api/README.md#look-alikes-roadmap-step-2).
+- Next (step 3): upgrade a look-alike to a verified twin from FCC filings, import records or factory catalogs, and the ~20-product accuracy check for kitchen tools.
 
 ## Not in this proof of concept
 
 - Searching the web for a maker page from an Amazon link. The lookup reads only a maker URL the buyer pasted.
-- Suggesting a twin from one product. A comparison waits for a second sourced product.
+- Calling two products twins. Look-alikes are ranked from quoted specs only and stay unverified.
 - Retailer APIs (Amazon Creators, Best Buy). A retailer link only yields the product id.
 - A custom domain, sign-in, owner photos, the editor form, R2 snapshots, the nightly re-check, and moving `web/` from GitHub Pages to Cloudflare Pages.

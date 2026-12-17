@@ -4,6 +4,7 @@ import { Drawing } from './ui.jsx'
 import { usd, fullName } from '../lib/format.js'
 import { pasteLink, requestMessage, watchRequest } from '../lib/paste.js'
 import ResearchedProduct from './ResearchedProduct.jsx'
+import { getProduct } from '../lib/lookalikes.js'
 import ExplodedView from './ExplodedView.jsx'
 
 const KEYWORDS = {
@@ -38,6 +39,19 @@ export default function Lookup({ onPick, initialQuery = '' }) {
   )
   const preview = hovered ?? results[0] ?? catalog[0]
   const pair = comparisons[preview.cat]
+
+  // Opens a look-alike in place of the current product.
+  const openProduct = async (slug) => {
+    stopWatch.current?.()
+    setReading(false)
+    const product = await getProduct(slug)
+    if (!product) {
+      setNotice('That product could not be loaded. Try again in a moment.')
+      return
+    }
+    setNotice(null)
+    setFound(product)
+  }
 
   const submitPaste = async (e) => {
     e.preventDefault()
@@ -124,7 +138,7 @@ export default function Lookup({ onPick, initialQuery = '' }) {
             {notice}
           </p>
         )}
-        {found && <ResearchedProduct product={found} />}
+        {found && <ResearchedProduct product={found} onOpen={openProduct} />}
       </form>
 
       <form
