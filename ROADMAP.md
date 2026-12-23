@@ -10,7 +10,7 @@ Right Label shows how much two products really have in common under the badge, a
 - **User story flow:** 1 Look up → 2 Compare → 3 Simplify → 4 Recommend. Buyers can reorder, switch off and re-sort the metrics.
 - **Exploded view:** an isometric parts diagram on Look up and Compare, with shared parts in green, tuned parts in amber and unique parts in blue.
 - **Kitchen Tools example:** the Pampered Chef Rapid-Prep Mandoline next to the Dash Safe Slice Mandoline. Every part links to the makers' pages. No source we found shows a shared OEM yet, so each part is marked "Looks alike, unverified": it's a lead to research, not a verdict.
-- **Logo and tagline:** one stacked bar like the DNA Match chart: a big green segment (shared), a smaller amber one (tuned) and a small blue one (unique), standing for "mostly the same, a little different". It's used in the header and favicon.
+- **Logo and tagline:** one stacked bar like the DNA Match chart: a big green segment (shared), a smaller amber one (tuned) and a small blue one (unique), standing for "mostly the same, a little different". Nico drew the current version, with wider gaps and a bolder wordmark. It's used in the header and favicon.
 - **API on Cloudflare:** a Worker with a D1 database of products, claims and citations, live at `right-label-api.dascolin.workers.dev` and deployed on every merge to `main`.
 - **Sources in the UI:** a confidence dot on every spec and part opens its source, and the exact sentence when one is saved. A "Verified specs only" switch hides estimates.
 - **Paste a link:** a known maker page opens its comparison. Any other link is saved for research.
